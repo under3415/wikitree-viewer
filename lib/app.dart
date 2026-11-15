@@ -5,10 +5,12 @@ import 'package:flutter_localizations/flutter_localizations.dart'
 import 'package:material_ui/material_ui.dart';
 
 import '../data/preferences.dart';
+import '../data/review_prompt.dart';
 import '../data/wikitree_repository.dart';
 import 'l10n/app_localizations.dart';
 import 'ui/screens/lookup_screen.dart';
 import 'ui/theme/app_theme.dart';
+import 'ui/widgets/review_prompt.dart';
 
 class WikiTreeViewerApp extends StatelessWidget {
   const WikiTreeViewerApp({
@@ -16,6 +18,7 @@ class WikiTreeViewerApp extends StatelessWidget {
     required this.repository,
     required this.preferences,
     this.links,
+    this.reviewPrompter,
   });
 
   final WikiTreeRepository repository;
@@ -26,6 +29,10 @@ class WikiTreeViewerApp extends StatelessWidget {
 
   /// WikiTree IDs coming from links that opened the app.
   final Stream<String>? links;
+
+  /// Asks for a store review when one is due. Null when the app is built without
+  /// a store to rate - the widget tests, and any build that has no launcher.
+  final ReviewPrompter? reviewPrompter;
 
   /// What `MaterialApp` needs in order to translate its own widgets.
   ///
@@ -45,6 +52,13 @@ class WikiTreeViewerApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final home = LookupScreen(
+      repository: repository,
+      preferences: preferences,
+      links: links,
+    );
+    final prompter = reviewPrompter;
+
     return MaterialApp(
       // The title is a translation like any other, so it follows the device.
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
@@ -72,11 +86,9 @@ class WikiTreeViewerApp extends StatelessWidget {
         builder: (context) =>
             LookupScreen(repository: repository, preferences: preferences),
       ),
-      home: LookupScreen(
-        repository: repository,
-        preferences: preferences,
-        links: links,
-      ),
+      home: prompter == null
+          ? home
+          : ReviewPromptGate(prompter: prompter, child: home),
     );
   }
 }

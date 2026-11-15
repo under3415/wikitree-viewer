@@ -32,6 +32,33 @@ abstract interface class AppPreferences {
 
   /// Records that the hints have been shown, so they are not shown again.
   Future<void> markTreeTipsSeen();
+
+  /// When this device was first used, or null when that has never been written.
+  Future<DateTime?> firstUseAt();
+
+  /// Records [moment] as the first use *unless one is already stored*, and
+  /// returns whichever is kept.
+  ///
+  /// Write-if-absent rather than a plain write: the first launch after this was
+  /// added is the first use, and every launch after it must not move the date or
+  /// the review question would never come due.
+  Future<DateTime> stampFirstUse(DateTime moment);
+
+  /// The moment before which the review question must not be asked again, or
+  /// null when it has never been postponed.
+  Future<DateTime?> reviewPromptAfter();
+
+  /// Postpones the review question until [moment].
+  Future<void> postponeReviewPrompt(DateTime moment);
+
+  /// Whether the review question has been answered, either way.
+  ///
+  /// "Yes, I'll leave one" and "no, never ask again" are the same here on
+  /// purpose: both mean there is nothing left to ask.
+  Future<bool> reviewPromptDone();
+
+  /// Records an answer to the review question, so it is never asked again.
+  Future<void> markReviewPromptDone();
 }
 
 /// The real thing: three keys in the device's own storage.
@@ -49,6 +76,9 @@ class DevicePreferences implements AppPreferences {
   static const String lastCodeKey = 'lastFamilyCode';
   static const String recentCodesKey = 'recentFamilyCodes';
   static const String treeTipsKey = 'treeTipsSeen';
+  static const String firstUseKey = 'firstUseAt';
+  static const String reviewAfterKey = 'reviewPromptAfter';
+  static const String reviewDoneKey = 'reviewPromptDone';
 
   @override
   Future<String?> lastCode() async {
@@ -116,4 +146,74 @@ class DevicePreferences implements AppPreferences {
       CrashReporter.record(error, stack, reason: 'prefs-write');
     }
   }
+
+  /// Timestamps are epoch milliseconds: a number has no timezone, no locale and
+  /// no daylight-saving hour that does not exist.
+  @override
+  Future<DateTime?> firstUseAt() async {
+    try {
+      final millis = await _store.getInt(firstUseKey);
+      return millis == null ? null : _fromMillis(millis);
+    } catch (error, stack) {
+      CrashReporter.record(error, stack, reason: 'prefs-read');
+      return null;
+    }
+  }
+
+  @override
+  Future<DateTime> stampFirstUse(DateTime moment) async {
+    final stored = await firstUseAt();
+    if (stored != null) return stored;
+    try {
+      await _store.setInt(firstUseKey, moment.millisecondsSinceEpoch);
+    } catch (error, stack) {
+      CrashReporter.record(error, stack, reason: 'prefs-write');
+      return moment;
+    }
+    return moment;
+  }
+
+  @override
+  Future<DateTime?> reviewPromptAfter() async {
+    try {
+      final millis = await _store.getInt(reviewAfterKey);
+      return millis == null ? null : _fromMillis(millis);
+    } catch (error, stack) {
+      CrashReporter.record(error, stack, reason: 'prefs-read');
+      return null;
+    }
+  }
+
+  @override
+  Future<void> postponeReviewPrompt(DateTime moment) async {
+    try {
+      await _store.setInt(reviewAfterKey, moment.millisecondsSinceEpoch);
+    } catch (error, stack) {
+      CrashReporter.record(error, stack, reason: 'prefs-write');
+    }
+  }
+
+  @override
+  Future<bool> reviewPromptDone() async {
+    try {
+      return await _store.getBool(reviewDoneKey) ?? false;
+    } catch (error, stack) {
+      // Not knowing whether the question was answered is the safe direction: an
+      // unanswered question is asked again, never the other way round.
+      CrashReporter.record(error, stack, reason: 'prefs-read');
+      return false;
+    }
+  }
+
+  @override
+  Future<void> markReviewPromptDone() async {
+    try {
+      await _store.setBool(reviewDoneKey, true);
+    } catch (error, stack) {
+      CrashReporter.record(error, stack, reason: 'prefs-write');
+    }
+  }
+
+  static DateTime _fromMillis(int millis) =>
+      DateTime.fromMillisecondsSinceEpoch(millis);
 }

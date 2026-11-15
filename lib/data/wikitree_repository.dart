@@ -115,6 +115,32 @@ class WikiTreeRepository {
     throw lastFailure ?? const NotFoundFailure();
   }
 
+  /// Searches WikiTree for people by name, and optionally by year.
+  ///
+  /// A match is only a candidate: nothing here joins the family graph until the
+  /// reader opens one through [loadFocus], which is what keeps a search from
+  /// putting strangers into the tree already on screen. Pages are asked for a
+  /// hundred at a time, and the order is the API's own - see [SearchOrder].
+  Future<PeopleSearchPage> searchPeople({
+    String? firstName,
+    String? lastName,
+    int? birthYear,
+    int? deathYear,
+    bool exactSurname = false,
+    SearchOrder order = SearchOrder.wikiTree,
+    int limit = ApiConfig.searchPageSize,
+    int start = 0,
+  }) => api.searchPeople(
+    firstName: firstName,
+    lastName: lastName,
+    birthYear: birthYear,
+    deathYear: deathYear,
+    exactSurname: exactSurname,
+    order: order,
+    limit: limit,
+    start: start,
+  );
+
   /// Adds [generations] generations beyond [edge] - the top row for ancestors, the
   /// bottom row for descendants - and merges the answer into the graph.
   ///
@@ -137,12 +163,28 @@ class WikiTreeRepository {
 
     WikiTreeFailure? failure;
     for (var start = 0; start < keys.length; start += ApiConfig.keyBatchSize) {
-      final batch = keys.skip(start).take(ApiConfig.keyBatchSize).join(',');
+      final batch = keys
+          .skip(start)
+          .take(ApiConfig.keyBatchSize)
+          .toList(growable: false);
       try {
+        final before = _graph.length;
         final response = ancestors
-            ? await api.getPeople(key: batch, ancestors: generations)
-            : await api.getPeople(key: batch, descendants: generations);
+            ? await api.getPeople(key: batch.join(','), ancestors: generations)
+            : await api.getPeople(
+                key: batch.join(','),
+                descendants: generations,
+              );
         _graph.addAll(response.people);
+        // A living person comes back from a descendants cone as an anonymous
+        // placeholder, so a row that ends in one looks childless however deep the
+        // request goes - that is how Nakarada-3 came back as herself, her husband
+        // and a "more descendants" button that could never fill the row below. The
+        // parent's own `Children` list is the un-veiled answer, and it is only
+        // worth a second request when the cone brought nobody new.
+        if (!ancestors && _graph.length == before) {
+          await _unveilChildren(batch);
+        }
       } on WikiTreeFailure catch (error) {
         // Whatever the other batches brought is kept; the failure is reported so
         // the screen can say so rather than pretend the tree grew.
@@ -151,6 +193,23 @@ class WikiTreeRepository {
     }
 
     if (failure != null) throw failure;
+  }
+
+  /// Asks each of [keys] for their children by name.
+  ///
+  /// WikiTree answers this even when the children themselves are too private to
+  /// be named in a cone, and the children arrive with their real ids and their
+  /// parent link, so they can be drawn instead of only counted.
+  Future<void> _unveilChildren(List<String> keys) async {
+    final response = await api.getRelatives(
+      keys: keys,
+      siblings: false,
+      spouses: false,
+      children: true,
+    );
+    for (final group in response.groups) {
+      _mergeGroup(group);
+    }
   }
 
   /// How many recorded children [people] have that are not on screen yet.
@@ -220,11 +279,20 @@ class WikiTreeRepository {
     return hidden.length;
   }
 
-  /// Loads (and caches in the graph) siblings and spouses of one person. Used
-  /// by the tree and details views so any person can be explored without
-  /// leaving what is already on screen.
+  /// Loads (and caches in the graph) the closest family of one person:
+  /// parents, siblings, spouses and children.
+  ///
+  /// Children are asked for here even though a descendants cone also carries
+  /// them, because a cone veils a living child as an anonymous placeholder while
+  /// the parent's own `Children` list names them, with their real id and parent
+  /// link. That difference is a whole generation: Nakarada-3 opened as herself and
+  /// her husband, with nothing below and a "more descendants" button that could
+  /// never fill the row.
   Future<RelativeGroup?> loadRelatives(Person person) async {
-    final response = await api.getRelatives(keys: <String>[person.wikiTreeId]);
+    final response = await api.getRelatives(
+      keys: <String>[person.wikiTreeId],
+      children: true,
+    );
     if (response.groups.isEmpty) return null;
     final group = response.groups.first;
     _mergeGroup(group);

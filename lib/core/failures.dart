@@ -15,6 +15,7 @@ enum WikiTreeFailureCode {
   rateLimited,
   server,
   parse,
+  searchRestricted,
 }
 
 enum InvalidKeyReason {
@@ -63,6 +64,19 @@ final class PrivateProfileFailure extends WikiTreeFailure {
 
   @override
   WikiTreeFailureCode get code => WikiTreeFailureCode.privateProfile;
+}
+
+/// WikiTree refused the search itself rather than failing to answer it.
+///
+/// The only case in the API today is a birth year after 1940, which WikiTree
+/// reserves for members who are signed in and watching the profile. It is not an
+/// error the reader can retry their way out of, so it is kept apart from
+/// [ServerFailure] and explained instead.
+final class SearchRestrictedFailure extends WikiTreeFailure {
+  const SearchRestrictedFailure({super.httpStatus});
+
+  @override
+  WikiTreeFailureCode get code => WikiTreeFailureCode.searchRestricted;
 }
 
 final class NetworkFailure extends WikiTreeFailure {

@@ -4,7 +4,9 @@ import 'package:wikitree_viewer/data/person.dart';
 import 'package:wikitree_viewer/data/wikitree_api.dart';
 import 'package:wikitree_viewer/data/wikitree_repository.dart';
 
-class _FakeApi implements WikiTreeApi {
+import 'helpers/no_search.dart';
+
+class _FakeApi with NoSearch implements WikiTreeApi {
   _FakeApi(this.people);
 
   final Map<String, PeopleResponse> people;
@@ -25,6 +27,10 @@ class _FakeApi implements WikiTreeApi {
   /// caller, so this is what proves a reload really went back to the API.
   int invalidations = 0;
 
+  /// Whether the last relatives request asked for the children too, which is the
+  /// only way to see through a veiled child.
+  bool? askedForChildren;
+
   @override
   Future<PeopleResponse> getPeople({
     required String key,
@@ -43,9 +49,11 @@ class _FakeApi implements WikiTreeApi {
     required List<String> keys,
     bool siblings = true,
     bool spouses = true,
+    bool children = false,
   }) async {
     final failure = relativesFailure;
     if (failure != null) throw failure;
+    askedForChildren = children;
     return relatives;
   }
 
@@ -91,6 +99,35 @@ const Person _mother = Person(
   firstName: 'Jane',
   lastNameAtBirth: 'Lampton',
   birthDate: '1803-06-18',
+);
+
+/// The family from the privacy-veiling tests below: a couple, and a living son
+/// whose own profile WikiTree replaces with a placeholder inside a cone.
+const Person _anka = Person(
+  id: 700,
+  wikiTreeId: 'Anka-1',
+  firstName: 'Anka',
+  lastNameAtBirth: 'Nakarada',
+  privacyIsOpen: true,
+);
+
+const Person _gojko = Person(
+  id: 701,
+  wikiTreeId: 'Gojko-1',
+  firstName: 'Gojko',
+  lastNameAtBirth: 'Nakarada',
+  privacyIsOpen: true,
+);
+
+const Person _son = Person(
+  id: 702,
+  wikiTreeId: 'Nakarada-1',
+  firstName: 'Radivoje',
+  lastNameAtBirth: 'Nakarada',
+  fatherId: 701,
+  motherId: 700,
+  isLiving: true,
+  privacy: 40,
 );
 
 const Person _sibling = Person(
@@ -407,4 +444,91 @@ void main() {
     expect(repository.graph.byId(5185), isNotNull);
     expect(repository.graph.length, _clemens.people.length);
   });
+
+  // Privacy veiling: WikiTree hands a living relative to a cone as an anonymous
+  // placeholder (`-2`), which is not a person the app can draw, and the children
+  // of that placeholder hang off an id that does not exist either. Two different
+  // screens looked "empty" because of it, so both directions are pinned here: the
+  // family loaded around somebody, and a later "more descendants" tap.
+
+  test(
+    'a child WikiTree veils in a cone comes from the parent\'s list',
+    () async {
+      final api =
+          _FakeApi(<String, PeopleResponse>{
+              // The cone held nothing but placeholders, so `people` is empty - exactly
+              // what Nakarada-3 answered before this was fixed.
+              'Anka-1': const PeopleResponse(
+                people: <Person>[],
+                resolvedId: 700,
+              ),
+            })
+            ..solo = <String, PeopleResponse>{
+              'Anka-1': const PeopleResponse(
+                people: <Person>[_anka],
+                resolvedId: 700,
+              ),
+            }
+            ..relatives = RelativesResponse(
+              groups: <RelativeGroup>[
+                RelativeGroup(
+                  person: _anka,
+                  children: const <Person>[_son],
+                  spouses: const <SpouseLink>[SpouseLink(person: _gojko)],
+                ),
+              ],
+            );
+
+      final repository = WikiTreeRepository(api: api);
+      final bundle = await repository.loadFocus('Anka-1');
+
+      // The relatives request has to ask for children, or the answer never contains
+      // them, however private or public they are.
+      expect(api.askedForChildren, isTrue);
+      expect(
+        repository.graph
+            .childrenOf(bundle.focus)
+            .map((person) => person.wikiTreeId),
+        <String>['Nakarada-1'],
+      );
+    },
+  );
+
+  test(
+    'growing down asks the parents when the cone brings nobody new',
+    () async {
+      final api =
+          _FakeApi(<String, PeopleResponse>{
+              // A descendants cone that repeats what is already known: the shape of a row
+              // that ends in a veiled person.
+              'Anka-1,Gojko-1': const PeopleResponse(
+                people: <Person>[],
+                resolvedId: null,
+              ),
+            })
+            ..relatives = RelativesResponse(
+              groups: <RelativeGroup>[
+                RelativeGroup(person: _anka, children: const <Person>[_son]),
+              ],
+            );
+
+      final repository = WikiTreeRepository(api: api);
+
+      // Nothing is fetched until the reader asks; this is that ask.
+      await repository.grow(const <Person>[_anka, _gojko], ancestors: false);
+
+      expect(api.askedForChildren, isTrue);
+      // The child the cone could not name is in memory now, and linked to his
+      // mother, so the tree can draw him instead of counting him forever.
+      final son = repository.graph.byWikiTreeId('Nakarada-1');
+      expect(son, isNotNull);
+      expect(
+        repository.graph
+            .childrenOf(repository.graph.byId(700)!)
+            .single
+            .wikiTreeId,
+        'Nakarada-1',
+      );
+    },
+  );
 }

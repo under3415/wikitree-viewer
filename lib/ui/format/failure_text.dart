@@ -30,6 +30,8 @@ FailureText describeFailure(AppLocalizations l10n, WikiTreeFailure failure) {
       );
     case RateLimitFailure():
       return FailureText(l10n.errorRateLimit, l10n.hintRateLimit);
+    case SearchRestrictedFailure():
+      return FailureText(l10n.errorSearchAfter1940, l10n.hintSearchAfter1940);
     case ServerFailure():
       return FailureText(l10n.errorServer, l10n.hintServer);
     case ParseFailure():

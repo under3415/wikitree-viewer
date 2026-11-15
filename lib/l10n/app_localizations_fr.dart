@@ -340,4 +340,107 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get hintParse => 'Veuillez réessayer dans un instant.';
+
+  @override
+  String get lookupSearchButton => 'Chercher par nom';
+
+  @override
+  String get searchTitle => 'Rechercher sur WikiTree';
+
+  @override
+  String get searchIntro =>
+      'Vous connaissez un nom mais pas le code de la famille ? Cherchez par nom et précisez avec une année de naissance ou de décès.';
+
+  @override
+  String get searchFirstName => 'Prénom';
+
+  @override
+  String get searchLastName => 'Nom';
+
+  @override
+  String get searchBirthYear => 'Naissance (année)';
+
+  @override
+  String get searchDeathYear => 'Décès (année)';
+
+  @override
+  String get searchBirthLimit =>
+      'WikiTree recherche les années de naissance jusqu\'à 1940.';
+
+  @override
+  String get searchExactSurname => 'Nom exact';
+
+  @override
+  String get searchSubmit => 'Rechercher';
+
+  @override
+  String get searchBusy => 'Recherche…';
+
+  @override
+  String get searchNeedName => 'Saisissez un prénom ou un nom.';
+
+  @override
+  String get searchNeedYear => 'Une année a quatre chiffres, par exemple 1850.';
+
+  @override
+  String searchShowing(int shown, int total) {
+    return '$shown sur $total';
+  }
+
+  @override
+  String get searchNoMatches => 'Aucun profil ne correspond à cette recherche.';
+
+  @override
+  String get searchShowMore => 'Afficher plus';
+
+  @override
+  String get searchNarrowHint =>
+      'Trop de résultats ? Ajoutez un prénom ou une année.';
+
+  @override
+  String get searchPrivateHidden =>
+      'Certains résultats sont des profils privés, que WikiTree n\'affiche pas.';
+
+  @override
+  String get searchSurnameFiltered =>
+      'Certains résultats ont un nom proche et la correspondance exacte les masque.';
+
+  @override
+  String get searchSort => 'Trier par';
+
+  @override
+  String get searchSortWikiTree => 'Ordre de WikiTree';
+
+  @override
+  String get searchSortBirth => 'Date de naissance';
+
+  @override
+  String get searchSortDeath => 'Date de décès';
+
+  @override
+  String get errorSearchAfter1940 =>
+      'WikiTree ne recherche que les années de naissance jusqu\'à 1940.';
+
+  @override
+  String get hintSearchAfter1940 =>
+      'Cherchez plutôt avec l\'année de décès, ou sans année.';
+
+  @override
+  String get reviewPromptTitle => 'Un petit service ?';
+
+  @override
+  String get reviewPromptBody =>
+      'WikiTree Viewer est fait par une seule personne, sur son temps libre. Un court avis sur la boutique, c\'est ainsi que d\'autres généalogistes découvrent l\'application — et ça aide vraiment.';
+
+  @override
+  String get reviewPromptYes => 'D\'accord, je laisse un avis';
+
+  @override
+  String get reviewPromptLater => 'Plus tard peut-être';
+
+  @override
+  String get reviewPromptNever => 'Non merci, ne plus demander';
+
+  @override
+  String get reviewPromptThanks => 'Merci — ça aide vraiment.';
 }

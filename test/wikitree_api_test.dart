@@ -315,4 +315,181 @@ void main() {
     // `Parents`, which WikiTree leaves out unless it is asked for.
     expect(captured.queryParameters['getParents'], '1');
   });
+
+  test('searches for people with the fields a result list draws', () async {
+    late Uri captured;
+    final api = HttpWikiTreeApi(
+      client: MockClient((request) async {
+        captured = request.url;
+        return _json(
+          '[{"status":0,"matches":['
+          '{"Id":6023,"Name":"Einstein-1","FirstName":"Albert",'
+          '"LastNameAtBirth":"Einstein","BirthDate":"1879-03-14",'
+          '"DeathDate":"1955-04-18","PhotoData":{"path":"/photo.php/7/75",'
+          '"url":"/photo.php/thumb/7/75/75px-Einstein-1.png"}},'
+          '{"Id":8468798,"index":1}],"total":2,"start":0,"limit":100}]',
+        );
+      }),
+    );
+
+    final page = await api.searchPeople(
+      firstName: 'Albert',
+      lastName: 'Einstein',
+      birthYear: 1879,
+      deathYear: 1955,
+      exactSurname: true,
+      order: SearchOrder.birth,
+    );
+
+    expect(captured.queryParameters['action'], 'searchPerson');
+    expect(captured.queryParameters['FirstName'], 'Albert');
+    expect(captured.queryParameters['LastName'], 'Einstein');
+    // Four digits and nothing else: that is a year to WikiTree, and it matches
+    // that year exactly.
+    expect(captured.queryParameters['BirthDate'], '1879');
+    expect(captured.queryParameters['DeathDate'], '1955');
+    expect(captured.queryParameters['skipVariants'], '1');
+    expect(captured.queryParameters['sort'], 'birth');
+    expect(captured.queryParameters['limit'], '100');
+    expect(captured.queryParameters['appId'], 'WikiTreeViewer');
+    // No spread, so no neighbouring years are pulled in, and no offset to begin
+    // with.
+    expect(captured.queryParameters.containsKey('dateSpread'), isFalse);
+    expect(captured.queryParameters.containsKey('start'), isFalse);
+    expect(captured.queryParameters['fields'], contains('PhotoData'));
+
+    // The private match comes back as an id and nothing else, so it is counted
+    // rather than parsed into a person with no name.
+    expect(page.matches.single.wikiTreeId, 'Einstein-1');
+    expect(page.matches.single.photoUrl, isNotNull);
+    expect(page.hiddenPrivate, 1);
+    expect(page.total, 2);
+    expect(page.hasMore, isFalse);
+  });
+
+  test('leaves the order out when WikiTree\'s own is asked for', () async {
+    late Uri captured;
+    final api = HttpWikiTreeApi(
+      client: MockClient((request) async {
+        captured = request.url;
+        return _json(
+          '[{"status":0,"matches":[],"total":0,"start":0,"limit":100}]',
+        );
+      }),
+    );
+
+    await api.searchPeople(lastName: 'Einstein');
+
+    expect(captured.queryParameters.containsKey('sort'), isFalse);
+    expect(captured.queryParameters['LastName'], 'Einstein');
+    expect(captured.queryParameters.containsKey('FirstName'), isFalse);
+  });
+
+  test('keeps a search page inside what WikiTree will answer', () async {
+    late Uri captured;
+    final api = HttpWikiTreeApi(
+      client: MockClient((request) async {
+        captured = request.url;
+        return _json(
+          '[{"status":0,"matches":[],"total":260,"start":100,"limit":100}]',
+        );
+      }),
+    );
+
+    final page = await api.searchPeople(
+      lastName: 'Smith',
+      limit: 500,
+      start: 100,
+    );
+
+    // A page size WikiTree will not accept is refused outright, so it is clamped
+    // rather than sent as asked.
+    expect(captured.queryParameters['limit'], '100');
+    expect(captured.queryParameters['start'], '100');
+    expect(page.total, 260);
+    expect(page.hasMore, isTrue);
+  });
+
+  test('reads the birth-year restriction as its own failure', () async {
+    final api = HttpWikiTreeApi(
+      client: MockClient(
+        (request) async => _json(
+          '[{"status":"Birth dates after 1940 can only be searched within the '
+          'Watchlists of logged-in members."}]',
+        ),
+      ),
+    );
+
+    expect(
+      () => api.searchPeople(lastName: 'Smith', birthYear: 1950),
+      throwsA(isA<SearchRestrictedFailure>()),
+    );
+  });
+
+  test('drops compound surnames when the surname has to match exactly', () async {
+    const body =
+        '[{"status":0,"matches":['
+        '{"Id":1,"Name":"Nakarada-1","FirstName":"Dejan",'
+        '"LastNameAtBirth":"Nakarada"},'
+        '{"Id":2,"Name":"Nakarada-Kordic-1","FirstName":"Dejan",'
+        '"LastNameAtBirth":"Nakarada-Kordic"},'
+        '{"Id":3,"Name":"Umićević-2","FirstName":"Ivana",'
+        '"LastNameAtBirth":"Umićević","LastNameCurrent":"Nakarada-Kordic"},'
+        '{"Id":4,"Name":"Nakarada-2","FirstName":"Ivana",'
+        '"LastNameAtBirth":"Nakarada"}],'
+        '"total":4,"start":0,"limit":100}]';
+
+    final exact = HttpWikiTreeApi(
+      client: MockClient((request) async => _json(body)),
+    );
+    final page = await exact.searchPeople(
+      lastName: 'Nakarada',
+      exactSurname: true,
+    );
+
+    // Measured against the live API: `skipVariants`, `lastNameMatch=strict` and
+    // `=birth` all still return `Nakarada-Kordic` for "Nakarada", because matching
+    // either half of a compound name is not a variant. The tick is honoured here,
+    // after the answer arrives.
+    expect(page.matches.map((person) => person.wikiTreeId), <String>[
+      'Nakarada-1',
+      'Nakarada-2',
+    ]);
+    expect(page.filteredOut, 2);
+    expect(page.total, 4);
+    // Every row this page carried is behind us, dropped ones included.
+    expect(page.nextStart, 4);
+    expect(page.hasMore, isFalse);
+
+    // Without the tick, WikiTree's own answer is passed through untouched.
+    final loose = HttpWikiTreeApi(
+      client: MockClient((request) async => _json(body)),
+    );
+    final all = await loose.searchPeople(lastName: 'Nakarada');
+    expect(all.matches, hasLength(4));
+    expect(all.filteredOut, 0);
+  });
+
+  test(
+    'an exact surname still matches the same name in another accent',
+    () async {
+      final api = HttpWikiTreeApi(
+        client: MockClient(
+          (request) async => _json(
+            '[{"status":0,"matches":[{"Id":1,"Name":"Kordić-1",'
+            '"FirstName":"Ivana","LastNameAtBirth":"Kordić"}],'
+            '"total":1,"start":0,"limit":100}]',
+          ),
+        ),
+      );
+
+      final page = await api.searchPeople(
+        lastName: 'Kordic',
+        exactSurname: true,
+      );
+
+      expect(page.matches.single.wikiTreeId, 'Kordić-1');
+      expect(page.filteredOut, 0);
+    },
+  );
 }

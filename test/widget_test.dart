@@ -10,12 +10,15 @@ import 'package:wikitree_viewer/core/deep_links.dart';
 import 'package:wikitree_viewer/core/failures.dart';
 import 'package:wikitree_viewer/data/person.dart';
 import 'package:wikitree_viewer/data/preferences.dart';
+import 'package:wikitree_viewer/data/review_prompt.dart';
 import 'package:wikitree_viewer/data/wikitree_api.dart';
 import 'package:wikitree_viewer/data/wikitree_repository.dart';
 import 'package:wikitree_viewer/ui/screens/person_summary_screen.dart';
 import 'package:wikitree_viewer/ui/tree/tree_view.dart';
 
-class _EmptyApi implements WikiTreeApi {
+import 'helpers/no_search.dart';
+
+class _EmptyApi with NoSearch implements WikiTreeApi {
   @override
   Future<PeopleResponse> getPeople({
     required String key,
@@ -28,6 +31,7 @@ class _EmptyApi implements WikiTreeApi {
     required List<String> keys,
     bool siblings = true,
     bool spouses = true,
+    bool children = false,
   }) async => const RelativesResponse(groups: <RelativeGroup>[]);
 
   @override
@@ -42,7 +46,7 @@ class _EmptyApi implements WikiTreeApi {
   void close() {}
 }
 
-class _FamilyApi implements WikiTreeApi {
+class _FamilyApi with NoSearch implements WikiTreeApi {
   static const Person _albert = Person(
     id: 1,
     wikiTreeId: 'Einstein-1',
@@ -79,6 +83,7 @@ class _FamilyApi implements WikiTreeApi {
     required List<String> keys,
     bool siblings = true,
     bool spouses = true,
+    bool children = false,
   }) async => const RelativesResponse(groups: <RelativeGroup>[]);
 
   @override
@@ -99,7 +104,7 @@ class _FamilyApi implements WikiTreeApi {
 /// The correction fills exactly the same fields before and after, so the graph's
 /// "the richer copy wins" rule cannot see it: only a reload that starts from an
 /// empty graph does.
-class _EditingApi implements WikiTreeApi {
+class _EditingApi with NoSearch implements WikiTreeApi {
   static const Person _hermann = Person(
     id: 2,
     wikiTreeId: 'Einstein-2',
@@ -146,6 +151,7 @@ class _EditingApi implements WikiTreeApi {
     required List<String> keys,
     bool siblings = true,
     bool spouses = true,
+    bool children = false,
   }) async => const RelativesResponse(groups: <RelativeGroup>[]);
 
   @override
@@ -164,7 +170,7 @@ class _EditingApi implements WikiTreeApi {
 /// parent's `Children` list names the link. This is the shape measured on
 /// Nakarada-1, where the tree offered "1 more" forever for a son it already had
 /// in memory.
-class _HiddenParentApi implements WikiTreeApi {
+class _HiddenParentApi with NoSearch implements WikiTreeApi {
   static const Person _father = Person(
     id: 1,
     wikiTreeId: 'Nakarada-1',
@@ -194,6 +200,7 @@ class _HiddenParentApi implements WikiTreeApi {
     required List<String> keys,
     bool siblings = true,
     bool spouses = true,
+    bool children = false,
   }) async => const RelativesResponse(groups: <RelativeGroup>[]);
 
   @override
@@ -212,7 +219,7 @@ class _HiddenParentApi implements WikiTreeApi {
 }
 
 /// A family with one recorded generation above, which growth brings in.
-class _DeepApi implements WikiTreeApi {
+class _DeepApi with NoSearch implements WikiTreeApi {
   int lastAncestors = 0;
   int coneRequests = 0;
 
@@ -259,6 +266,7 @@ class _DeepApi implements WikiTreeApi {
     required List<String> keys,
     bool siblings = true,
     bool spouses = true,
+    bool children = false,
   }) async => const RelativesResponse(groups: <RelativeGroup>[]);
 
   @override
@@ -274,7 +282,7 @@ class _DeepApi implements WikiTreeApi {
 }
 
 /// A family with one recorded generation below, which growth brings in.
-class _BranchApi implements WikiTreeApi {
+class _BranchApi with NoSearch implements WikiTreeApi {
   int lastDescendants = 0;
   int coneRequests = 0;
 
@@ -314,6 +322,7 @@ class _BranchApi implements WikiTreeApi {
     required List<String> keys,
     bool siblings = true,
     bool spouses = true,
+    bool children = false,
   }) async => const RelativesResponse(groups: <RelativeGroup>[]);
 
   @override
@@ -336,7 +345,7 @@ class _BranchApi implements WikiTreeApi {
 /// The sibling sits on the focus row, so a probe of "everybody on the bottom
 /// row" counts the sibling's children as descendants of the person this tree is
 /// about - and growing the tree never shows them.
-class _SiblingApi implements WikiTreeApi {
+class _SiblingApi with NoSearch implements WikiTreeApi {
   static const Person _focus = Person(
     id: 1,
     wikiTreeId: 'Tesla-1',
@@ -375,6 +384,7 @@ class _SiblingApi implements WikiTreeApi {
     required List<String> keys,
     bool siblings = true,
     bool spouses = true,
+    bool children = false,
   }) async => const RelativesResponse(groups: <RelativeGroup>[]);
 
   @override
@@ -393,7 +403,7 @@ class _SiblingApi implements WikiTreeApi {
 }
 
 /// A single line of descendants, long enough to need several taps to reach the end.
-class _LongLineApi implements WikiTreeApi {
+class _LongLineApi with NoSearch implements WikiTreeApi {
   static const Person _focus = Person(id: 1, wikiTreeId: 'Line-1');
 
   static const Person _first = Person(
@@ -468,6 +478,7 @@ class _LongLineApi implements WikiTreeApi {
     required List<String> keys,
     bool siblings = true,
     bool spouses = true,
+    bool children = false,
   }) async => const RelativesResponse(groups: <RelativeGroup>[]);
 
   @override
@@ -496,7 +507,7 @@ class _LongLineApi implements WikiTreeApi {
 /// A living family: WikiTree will not list a private profile's children, so this
 /// fake behaves like the API does for somebody's own profile - the probe is
 /// silent and the answer has to come from asking for the generation itself.
-class _PrivateApi implements WikiTreeApi {
+class _PrivateApi with NoSearch implements WikiTreeApi {
   static const Person _focus = Person(
     id: 1,
     wikiTreeId: 'Living-1',
@@ -556,6 +567,7 @@ class _PrivateApi implements WikiTreeApi {
     required List<String> keys,
     bool siblings = true,
     bool spouses = true,
+    bool children = false,
   }) async => const RelativesResponse(groups: <RelativeGroup>[]);
 
   @override
@@ -581,6 +593,13 @@ class _Prefs implements AppPreferences {
   bool treeTipsSeen;
   List<String> recent;
 
+  /// Review bookkeeping, in memory. A fresh fake has never been used, so the
+  /// first check stamps it and nothing is due yet - which is what keeps the
+  /// existing tests free of a dialog they did not ask for.
+  DateTime? firstUse;
+  DateTime? reviewAfter;
+  bool reviewDone = false;
+
   @override
   Future<String?> lastCode() async => storedCode;
 
@@ -603,12 +622,87 @@ class _Prefs implements AppPreferences {
 
   @override
   Future<void> markTreeTipsSeen() async => treeTipsSeen = true;
+
+  @override
+  Future<DateTime?> firstUseAt() async => firstUse;
+
+  @override
+  Future<DateTime> stampFirstUse(DateTime moment) async {
+    firstUse ??= moment;
+    return firstUse!;
+  }
+
+  @override
+  Future<DateTime?> reviewPromptAfter() async => reviewAfter;
+
+  @override
+  Future<void> postponeReviewPrompt(DateTime moment) async =>
+      reviewAfter = moment;
+
+  @override
+  Future<bool> reviewPromptDone() async => reviewDone;
+
+  @override
+  Future<void> markReviewPromptDone() async => reviewDone = true;
 }
 
 Widget _app({_Prefs? preferences}) => WikiTreeViewerApp(
   repository: WikiTreeRepository(api: _EmptyApi()),
   preferences: preferences ?? _Prefs(),
 );
+
+/// The store, counted instead of called.
+class _Launcher implements ReviewLauncher {
+  int reviews = 0;
+  int listings = 0;
+
+  @override
+  Future<bool> isAvailable() async => true;
+
+  @override
+  Future<void> requestReview() async => reviews++;
+
+  @override
+  Future<void> openStoreListing() async => listings++;
+}
+
+const ValueKey<String> _reviewYes = ValueKey<String>('review-prompt-yes');
+const ValueKey<String> _reviewLater = ValueKey<String>('review-prompt-later');
+const ValueKey<String> _reviewNever = ValueKey<String>('review-prompt-never');
+
+/// The clock every review test shares: the app was first used on 1 January and
+/// this look at it is on the 10th, so the question is due.
+final DateTime _firstUse = DateTime(2026, 1, 1, 9);
+final DateTime _reviewDay = DateTime(2026, 1, 10, 9);
+
+/// Opens the app with the review question wired in, and waits for it to be asked.
+///
+/// [firstUseStamped] is what a fresh install is not: a device that has been used
+/// for a while, which is the only kind the question is due on.
+Future<void> _openWithReview(
+  WidgetTester tester, {
+  required _Prefs preferences,
+  required _Launcher launcher,
+  DateTime? now,
+  bool firstUseStamped = true,
+}) async {
+  if (firstUseStamped) preferences.firstUse ??= _firstUse;
+  await tester.pumpWidget(
+    WikiTreeViewerApp(
+      repository: WikiTreeRepository(api: _EmptyApi()),
+      preferences: preferences,
+      reviewPrompter: ReviewPrompter(
+        preferences: preferences,
+        launcher: launcher,
+        now: () => now ?? _reviewDay,
+      ),
+    ),
+  );
+  // The question waits for the first screen to be drawn, and the dialog then has
+  // its own opening animation.
+  await tester.pump(AppInfo.reviewPromptDelay + const Duration(seconds: 1));
+  await tester.pumpAndSettle();
+}
 
 /// What the family-code box currently holds.
 String _fieldText(WidgetTester tester) {
@@ -1550,5 +1644,124 @@ void main() {
     expect(find.byKey(TreeView.nodeKey(4)), findsOneWidget);
     // The new bottom row has nobody below it, so the button is gone.
     expect(pill, findsNothing);
+  });
+
+  testWidgets('a fresh install is stamped and left alone', (tester) async {
+    final preferences = _Prefs();
+    final launcher = _Launcher();
+
+    await _openWithReview(
+      tester,
+      preferences: preferences,
+      launcher: launcher,
+      firstUseStamped: false,
+    );
+
+    expect(find.text('A small favour?'), findsNothing);
+    // The launch that found no stamp is the first use, whatever earlier versions
+    // did with this device.
+    expect(preferences.firstUse, _reviewDay);
+    expect(preferences.reviewDone, isFalse);
+    expect(launcher.reviews, 0);
+  });
+
+  testWidgets('a few days in, the app asks for a review', (tester) async {
+    final preferences = _Prefs();
+    final launcher = _Launcher();
+
+    await _openWithReview(tester, preferences: preferences, launcher: launcher);
+
+    expect(find.text('A small favour?'), findsOneWidget);
+    expect(find.byKey(_reviewYes), findsOneWidget);
+    expect(find.byKey(_reviewLater), findsOneWidget);
+    expect(find.byKey(_reviewNever), findsOneWidget);
+    expect(launcher.reviews, 0);
+  });
+
+  testWidgets('"maybe later" is remembered as three days from the answer', (
+    tester,
+  ) async {
+    final preferences = _Prefs();
+    final launcher = _Launcher();
+    await _openWithReview(tester, preferences: preferences, launcher: launcher);
+
+    await tester.tap(find.byKey(_reviewLater));
+    await tester.pumpAndSettle();
+
+    expect(find.text('A small favour?'), findsNothing);
+    expect(preferences.reviewAfter, _reviewDay.add(AppInfo.reviewRepeat));
+    expect(preferences.reviewDone, isFalse);
+  });
+
+  testWidgets('"no thanks" is remembered for good', (tester) async {
+    final preferences = _Prefs();
+    await _openWithReview(
+      tester,
+      preferences: preferences,
+      launcher: _Launcher(),
+    );
+
+    await tester.tap(find.byKey(_reviewNever));
+    await tester.pumpAndSettle();
+
+    expect(preferences.reviewDone, isTrue);
+
+    // A month later the app starts again, and says nothing.
+    final launcher = _Launcher();
+    await _openWithReview(
+      tester,
+      preferences: preferences,
+      launcher: launcher,
+      now: _reviewDay.add(const Duration(days: 30)),
+    );
+
+    expect(find.text('A small favour?'), findsNothing);
+    expect(launcher.reviews, 0);
+  });
+
+  testWidgets('"yes" asks the store and thanks the reader', (tester) async {
+    final preferences = _Prefs();
+    final launcher = _Launcher();
+    await _openWithReview(tester, preferences: preferences, launcher: launcher);
+
+    await tester.tap(find.byKey(_reviewYes));
+    await tester.pumpAndSettle();
+
+    expect(launcher.reviews, 1);
+    expect(preferences.reviewDone, isTrue);
+    expect(find.textContaining('genuinely helps'), findsOneWidget);
+
+    // Let the confirmation go, so no timer outlives the test.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('the review question fits a narrow phone, in German', (
+    tester,
+  ) async {
+    // The longest wording on the smallest screen worth supporting: the actions
+    // have to stack instead of overflowing, and the body has to scroll rather
+    // than push the buttons off the dialog.
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 640);
+    tester.binding.platformDispatcher.localesTestValue = <Locale>[
+      const Locale('de'),
+    ];
+    addTearDown(tester.view.reset);
+    addTearDown(tester.binding.platformDispatcher.clearLocalesTestValue);
+
+    final preferences = _Prefs();
+    await _openWithReview(
+      tester,
+      preferences: preferences,
+      launcher: _Launcher(),
+    );
+
+    expect(find.text('Eine kleine Bitte?'), findsOneWidget);
+    await tester.tap(find.byKey(_reviewLater));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Eine kleine Bitte?'), findsNothing);
+    expect(preferences.reviewAfter, _reviewDay.add(AppInfo.reviewRepeat));
   });
 }

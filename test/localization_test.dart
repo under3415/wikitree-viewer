@@ -74,6 +74,28 @@ void main() {
     });
   });
 
+  test('the review question is written in each language', () async {
+    final later = <String, String>{};
+    final never = <String, String>{};
+    for (final code in _languages) {
+      final l10n = await loadLocalizations(code);
+      later[code] = l10n.reviewPromptLater;
+      never[code] = l10n.reviewPromptNever;
+    }
+
+    expect(later, <String, String>{
+      'en': 'Maybe later',
+      'de': 'Später vielleicht',
+      'es': 'Quizá más tarde',
+      'pt': 'Talvez mais tarde',
+      'fr': 'Plus tard peut-être',
+      'sr': 'Možda kasnije',
+    });
+    // "Never ask again" is the one answer that has to be unmistakable, so it is
+    // its own sentence in every language rather than a copy of the English.
+    expect(never.values.toSet().length, _languages.length);
+  });
+
   test('every language suggests families its readers recognise', () {
     for (final code in _languages) {
       final examples = AppInfo.examplesFor(code);

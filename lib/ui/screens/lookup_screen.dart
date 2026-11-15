@@ -14,6 +14,7 @@ import '../format/failure_text.dart';
 import '../widgets/status_views.dart';
 import '../widgets/wikitree_id_formatter.dart';
 import 'family_tree_screen.dart';
+import 'search_screen.dart';
 
 /// Where a session starts: type or paste a WikiTree ID, or a profile link.
 class LookupScreen extends StatefulWidget {
@@ -169,6 +170,22 @@ class _LookupScreenState extends State<LookupScreen> {
       _input.text = text;
       _failure = null;
     });
+  }
+
+  /// Opens the search screen on top of this one, so its back arrow comes back
+  /// here with the box exactly as it was left.
+  void _openSearch() {
+    _inputFocus.unfocus();
+    unawaited(
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (context) => SearchScreen(
+            repository: widget.repository,
+            preferences: widget.preferences,
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _open(String rawInput) async {
@@ -358,6 +375,21 @@ class _LookupScreenState extends State<LookupScreen> {
                     ),
                     icon: const Icon(Icons.content_paste_rounded),
                     label: Text(l10n.lookupPaste),
+                  ),
+                  const SizedBox(height: 12),
+                  // The other way in: a reader who knows a name and a year but
+                  // not the family code that opens the tree.
+                  OutlinedButton.icon(
+                    key: const ValueKey<String>('lookup-search'),
+                    onPressed: _busy ? null : _openSearch,
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(56),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                    icon: const Icon(Icons.search_rounded),
+                    label: Text(l10n.lookupSearchButton),
                   ),
                   if (failureText != null) ...<Widget>[
                     const SizedBox(height: 20),

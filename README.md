@@ -32,6 +32,7 @@ in place and tested.
 | Details sheet (long-press) | done |
 | First-run hints on the tree, once per install | done |
 | Remembers the families opened recently, and suggests them while typing | done |
+| Searching WikiTree by name and year, in any of its own orders | done |
 | Deep links (Android App Link + `wikitreeviewer://`) | done |
 | Release hardening (signing, icons, store listings) | done |
 | VoiceOver/TalkBack walk-through, iOS release | next |
@@ -85,8 +86,38 @@ of every code would be a menu, not a suggestion.
 
 Those live behind `AppPreferences` (`lib/data/preferences.dart`): an interface,
 `DevicePreferences` on top of `shared_preferences`, and an in-memory fake in the
-widget tests. Along with `treeTipsSeen` they are the only things written to disk -
-nothing about the people in a tree - which is what the privacy policy promises.
+widget tests. Along with `treeTipsSeen` and the review bookkeeping below, they are
+the only things written to disk - nothing about the people in a tree - which is
+what the privacy policy promises.
+
+### Asking for a review
+
+The store's review sheet only appears if the app asks, so three days after the
+first use the app asks once - on startup, never in the middle of a tree - with
+three answers (`ReviewPromptDialog`, in `lib/ui/widgets/review_prompt.dart`):
+
+| answer | what is stored | when it asks again |
+| --- | --- | --- |
+| *Sure, I'll leave a review* | `reviewPromptDone` | never; the store's own sheet is requested, and the store page opened if the sheet cannot appear |
+| *Maybe later* | `reviewPromptAfter` = the moment of the tap + 3 days | the first startup after that moment |
+| *No thanks, don't ask again* | `reviewPromptDone` | never |
+
+Dismissing the dialog counts as "later". "Yes" and "no" store the same flag on
+purpose: both mean the reader has answered. The first use is stamped on the first
+startup after this was added - a device that has had the app for years and a fresh
+install are treated the same - and if the stamp cannot be read, nothing is asked.
+
+The decision lives in `ReviewPrompter` (`lib/data/review_prompt.dart`), with the
+clock and the store behind interfaces, which is what makes the whole rule testable
+without a phone: `test/review_prompt_test.dart` walks the days, and
+`test/widget_test.dart` taps each of the three answers.
+
+Two honest caveats. Play allows only a few sheets a year and decides itself whether
+to show one - `requestReview()` has no "did it appear" answer, by design - so on a
+debug build, an emulator, or a device out of quota, the reader is sent to the store
+page instead. And `in_app_review` is unmaintained upstream: `pubspec.yaml` pins
+this project's own fork, which is the same 2.0.13 code with its Android module
+fixed for the AGP 9 used here.
 
 ### Typing a family code
 
@@ -117,6 +148,45 @@ the keyboard, two keys sit under it, `-` and `_`, and each one inserts at the
 cursor in a single tap (`_InsertKeys` in `lib/ui/screens/lookup_screen.dart`).
 They disappear with the keyboard, because outside typing there is nothing for
 them to do.
+
+### Finding a person by name
+
+Sometimes the code is the thing you do not have. **Search by name** on the first
+screen opens WikiTree's own person search (`searchPerson`, the one behind
+`Special:SearchPerson`) with a first name, a last name, a year of birth and a year
+of death. The years and the order are settings of the search, chosen before Search
+is pressed.
+
+**Match surname exactly** does two things, because WikiTree only does one of them.
+It sends `skipVariants=1`, which drops WikiTree's spelling variants - 1 463 matches
+for `Einstein` become 277 - and then the app compares the surnames itself, because
+no parameter stops WikiTree matching either half of a compound name: `Nakarada`
+returns `Nakarada-Kordic` whatever else is asked for (measured against
+`skipVariants`, `lastNameMatch=strict` and `lastNameMatch=birth`). The comparison
+folds accents, so `Kordic` still finds `Kordić`, and treats WikiTree's underscore as
+a space (`Van_Beethoven`). Matches it hides are counted, not silently dropped.
+
+Only years are searched, four digits each, because only years can be trusted:
+WikiTree silently *ignores* a date it cannot read (`BirthDate=18x0` comes back as
+unfiltered John Smiths), so the boxes take four digits and nothing else. A birth
+year after 1940 is refused by WikiTree for anybody not signed in, so the box says
+so up front and the app stops there rather than passing on a message about
+watchlists.
+
+Results are a scrolling list - photo, name, WikiTree ID, `1879–1955` - and tapping
+one opens that person's tree exactly as typing their code would. Closing the tree
+returns to the matches, so three John Smiths can be compared without searching
+again. Tapping a result also remembers the code, so the first screen offers it next
+time. A page is a hundred matches; **Show more** at the end of the list, or
+scrolling to it, asks for the next hundred.
+
+The order is one of the search's settings: *WikiTree's order* unless the reader
+picks another of the API's own - first name, last name, birth date, death date.
+There is no relevance order to pick - `sort=relevance` is answered with
+`Invalid 'sort'` - and the app adds no ranking of its own. WikiTree's default is
+worth knowing about, because it is not "best match": `William Shakespeare` puts the
+canonical `Shakespeare-1` at position 49, and only sorting by birth date brings him
+first. That is also why the order is left to the reader rather than guessed at.
 
 ### Sharing a family, and opening links
 
@@ -491,6 +561,15 @@ failed outright - which is what "WikiTree had a problem answering that" was.
 Measured with the batched growth on the same family: taps reach 10 generations
 down (752 boxes) and 9 up (1052 boxes) with no failure, 1-5 s per tap.
 
+A search is **one** request per hundred matches, and nothing from it joins the
+graph: a match is a candidate until it is opened, which then costs the usual two.
+`limit` is 1-100 in the API - anything else comes back as `Invalid 'limit'` rather
+than a short page - so the size is clamped in the client. Paging is carried by
+`start`, which is stable: measured, `start=5` returns exactly rows 6-10 of the
+first page, so "load more" cannot duplicate or skip a person. The offset counts
+every row a page carried, including the ones the exact-surname comparison dropped,
+or the next request would ask for matches already seen and shown again.
+
 ### How a row is laid out
 
 People are placed by generation first, then each row is ordered so families stay
@@ -530,6 +609,38 @@ never their marriages. A couple is therefore also recognised by the child two
 people share, exactly as a GEDCOM family is two partners plus their children. A
 bar between two partners with a known marriage that ended is dashed, and a
 marriage the couple marked `do_not_display` is left out entirely.
+
+### When WikiTree hides somebody
+
+WikiTree answers about privacy in two ways, and only one of them is visible in a
+person's own record.
+
+A living person's **own** profile comes back as a limited but *named* record
+(`Nakarada-1`, no dates). Inside a family cone that same person is replaced by an
+anonymous placeholder with a negative id (`-2`, `Father: -5`), and a placeholder is
+not a person the app can draw - the link to their parents goes with it. The tree
+then shows nothing below a row that plainly has somebody below it, and tapping
+"more" only fetched another cone full of placeholders: the button could never work.
+That is how `Nakarada-3` opened as herself and her husband with an empty row below.
+
+The way out is to ask from the other side. A parent's `Children` list names the
+child, with the real id and the real parent link, even when the child's own record
+would be veiled: measured, `getRelatives(keys=Nakarada-3)` without `getChildren`
+returns no children at all, and with it answers `Nakarada-1 (id 49243035,
+Father 49243859)`. So
+
+* loading the family around a person asks for their children too (`getRelatives`
+  with `getChildren=1`), which is what makes the first screen complete rather than
+  a row short;
+* growing downwards asks the row being grown for its children whenever a cone
+  brought nobody new (`WikiTreeRepository.grow` and `_unveilChildren`), which is
+  the same trick one generation further down.
+
+Both directions are pinned by tests (`test/wikitree_repository_test.dart`, "privacy
+veiling"). Ancestors have no such un-veiled list - a child never names a private
+parent - so a veiled parent stays veiled, and a growth tap that brings nobody new
+marks that side of the tree finished rather than leaving a button that can only
+disappoint.
 
 ### Why there is no offline mode (yet)
 
@@ -669,12 +780,13 @@ app is not affiliated with WikiTree - the same note the app itself shows.
 art/             the emblem: source SVG and the generated icon masters
 lib/
   core/          constants, failure types, crash reporting, deep links, sharing
-  data/          API client, response cache, models, key parser, repository
+  data/          API client, response cache, models, key parser, repository,
+                 review prompting
   l10n/          ARB files and the generated AppLocalizations
   ui/            theme, screens, widgets
     format/      people and failures in the reader's language
     tree/        layout engine, metrics, painter, pan-and-zoom view
-  util/          date helpers, WikiTree ID capitalisation
+  util/          date helpers, WikiTree ID capitalisation, surname folding
 test/
   fixtures/      real API response shapes used by the tests
   helpers/       localisations for tests that check wording

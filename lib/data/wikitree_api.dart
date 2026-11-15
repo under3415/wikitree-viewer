@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 
 import '../core/constants.dart';
 import '../core/failures.dart';
+import '../util/names.dart';
 import 'cache/response_cache.dart';
 import 'json_util.dart';
 import 'person.dart';
@@ -51,6 +52,77 @@ class RelativesResponse {
   final List<RelativeGroup> groups;
 }
 
+/// The order WikiTree puts the matches in.
+///
+/// These are the API's own values and the whole of them: it has no relevance
+/// order, and asking for anything else (`relevance`, `score`) is answered with
+/// `Invalid 'sort'. Must be one of: first,last,birth,death,manager`. Sorting is
+/// therefore never guessed at in the app - the reader picks, and the parameter is
+/// passed through.
+///
+/// [manager] is deliberately absent: it sorts by the profile's manager, which
+/// only means something to a signed-in member, and for an anonymous request it
+/// answers in exactly the same order as [wikiTree].
+enum SearchOrder {
+  /// No `sort` parameter: WikiTree's own order, the one its search page shows.
+  wikiTree(null),
+  firstName('first'),
+  lastName('last'),
+  birth('birth'),
+  death('death');
+
+  const SearchOrder(this.apiValue);
+
+  /// What the API expects, or null to leave the parameter out.
+  final String? apiValue;
+}
+
+/// One page of search results.
+class PeopleSearchPage {
+  const PeopleSearchPage({
+    required this.matches,
+    required this.total,
+    required this.start,
+    required this.limit,
+    this.hiddenPrivate = 0,
+    this.filteredOut = 0,
+  });
+
+  /// The matches WikiTree described, in the order it sent them.
+  final List<Person> matches;
+
+  /// How many matches the search has altogether, which is more than one page can
+  /// hold and can also be more than the reader will ever be able to open: it
+  /// counts private profiles too.
+  final int total;
+
+  final int start;
+  final int limit;
+
+  /// Matches WikiTree counted but would not describe.
+  ///
+  /// A private profile comes back as an id and nothing else, so it can be neither
+  /// listed nor opened. Counting them keeps "showing 5 of 8" honest.
+  final int hiddenPrivate;
+
+  /// Matches dropped because their surname is not exactly the one asked for.
+  ///
+  /// WikiTree's own matching treats a compound surname as a match for either half,
+  /// so `Nakarada` finds `Nakarada-Kordic` - and no request parameter stops that
+  /// (measured: `skipVariants`, `lastNameMatch=strict` and `=birth` all leave it
+  /// in). The exact-surname tick therefore compares the surnames here, after the
+  /// answer arrives.
+  final int filteredOut;
+
+  /// Every row this page carried, kept or dropped: the offset a following request
+  /// has to start from. Counting only the kept rows would ask WikiTree for
+  /// matches that have already been seen.
+  int get nextStart => start + matches.length + hiddenPrivate + filteredOut;
+
+  /// Whether asking for the next page could add anything.
+  bool get hasMore => nextStart < total;
+}
+
 /// The subset of the WikiTree API the app needs. Kept as an interface so tests
 /// and the UI never touch the network directly.
 abstract interface class WikiTreeApi {
@@ -64,6 +136,25 @@ abstract interface class WikiTreeApi {
     required List<String> keys,
     bool siblings = true,
     bool spouses = true,
+    bool children = false,
+  });
+
+  /// Finds people by name, and optionally by the year they were born or died.
+  ///
+  /// Years are sent as `BirthDate`/`DeathDate` with four digits and nothing else:
+  /// WikiTree accepts a bare year and matches that year exactly, which is what a
+  /// reader typing one means. No `dateSpread` is sent, so no years either side are
+  /// pulled in, and no `dateInclude`, so matches with no dates on the profile are
+  /// still listed - the same as WikiTree's own search.
+  Future<PeopleSearchPage> searchPeople({
+    String? firstName,
+    String? lastName,
+    int? birthYear,
+    int? deathYear,
+    bool exactSurname = false,
+    SearchOrder order = SearchOrder.wikiTree,
+    int limit = ApiConfig.searchPageSize,
+    int start = 0,
   });
 
   /// Which recorded children each key has, as bare ids.
@@ -155,6 +246,7 @@ class HttpWikiTreeApi implements WikiTreeApi {
     required List<String> keys,
     bool siblings = true,
     bool spouses = true,
+    bool children = false,
   }) async {
     if (keys.isEmpty) {
       return const RelativesResponse(groups: <RelativeGroup>[]);
@@ -169,6 +261,11 @@ class HttpWikiTreeApi implements WikiTreeApi {
       'getParents': '1',
       if (siblings) 'getSiblings': '1',
       if (spouses) 'getSpouses': '1',
+      // Not sent by default: a person's `Children` list is exactly what a
+      // descendants cone cannot give, because a living child comes back from a
+      // cone as an anonymous placeholder (`-2`). Asked of the parent, the same
+      // child arrives with their real id, name and parent link.
+      if (children) 'getChildren': '1',
     });
 
     final items = map['items'];
@@ -192,6 +289,92 @@ class HttpWikiTreeApi implements WikiTreeApi {
       );
     }
     return RelativesResponse(groups: groups);
+  }
+
+  @override
+  Future<PeopleSearchPage> searchPeople({
+    String? firstName,
+    String? lastName,
+    int? birthYear,
+    int? deathYear,
+    bool exactSurname = false,
+    SearchOrder order = SearchOrder.wikiTree,
+    int limit = ApiConfig.searchPageSize,
+    int start = 0,
+  }) async {
+    final first = _searchName(firstName);
+    final last = _searchName(lastName);
+    // WikiTree answers a page size outside 1-100 with `Invalid 'limit'` instead of
+    // results, so it is clamped here rather than trusted.
+    final pageSize = limit.clamp(1, ApiConfig.searchPageSize);
+
+    final map = await _request(<String, String>{
+      'action': 'searchPerson',
+      'FirstName': ?first,
+      'LastName': ?last,
+      if (birthYear != null) 'BirthDate': '$birthYear',
+      if (deathYear != null) 'DeathDate': '$deathYear',
+      // Variants are the difference between 277 and 1 463 matches for "Einstein" -
+      // Inston for Einstein, Smythe and Schmidt for Smith - so the reader decides.
+      if (exactSurname) 'skipVariants': '1',
+      if (order.apiValue != null) 'sort': order.apiValue!,
+      'limit': '$pageSize',
+      if (start > 0) 'start': '$start',
+    });
+
+    // `matches` is a list here, unlike the `people` maps every other action
+    // returns, and a private profile arrives as an id and nothing else. Those are
+    // counted rather than listed: they cannot be shown or opened.
+    final wanted = (exactSurname && last != null) ? foldName(last) : null;
+    final matches = <Person>[];
+    var hidden = 0;
+    var filtered = 0;
+    final rawMatches = map['matches'];
+    if (rawMatches is List) {
+      for (final entry in rawMatches) {
+        final person = Person.tryFromJson(entry);
+        if (person == null) {
+          hidden++;
+          continue;
+        }
+        if (wanted != null && !_answersTo(person, wanted)) {
+          filtered++;
+          continue;
+        }
+        matches.add(person);
+      }
+    }
+
+    return PeopleSearchPage(
+      matches: matches,
+      total: asInt(map['total']) ?? matches.length + hidden + filtered,
+      start: asInt(map['start']) ?? start,
+      limit: asInt(map['limit']) ?? pageSize,
+      hiddenPrivate: hidden,
+      filteredOut: filtered,
+    );
+  }
+
+  /// Whether [person] carries [surname] - already folded - as one of their names.
+  ///
+  /// The two surname fields answer almost every case. When WikiTree released
+  /// neither (a privacy-limited profile), the WikiTree ID still names the surname,
+  /// because it is built from it: `Van_Beethoven-1`.
+  static bool _answersTo(Person person, String surname) {
+    final birth = person.lastNameAtBirth;
+    final current = person.lastNameCurrent;
+    if (birth != null && foldName(birth) == surname) return true;
+    if (current != null && foldName(current) == surname) return true;
+    if (birth != null || current != null) return false;
+    final id = person.wikiTreeId;
+    final dash = id.lastIndexOf('-');
+    return dash > 0 && foldName(id.substring(0, dash)) == surname;
+  }
+
+  /// A name as it should be sent: trimmed, and absent when there is nothing in it.
+  static String? _searchName(String? value) {
+    final trimmed = value?.trim();
+    return (trimmed == null || trimmed.isEmpty) ? null : trimmed;
   }
 
   @override
@@ -358,6 +541,7 @@ class HttpWikiTreeApi implements WikiTreeApi {
           lower.contains('unable to find')) {
         throw const NotFoundFailure();
       }
+      if (lower.contains('after 1940')) throw const SearchRestrictedFailure();
       if (lower.contains('private')) throw const PrivateProfileFailure();
       throw const ServerFailure();
     }

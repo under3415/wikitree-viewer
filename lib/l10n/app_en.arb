@@ -284,5 +284,96 @@
   "errorServer": "WikiTree had a problem answering that.",
   "hintServer": "This is usually temporary. Please try again.",
   "errorParse": "We couldn't read WikiTree's answer.",
-  "hintParse": "Please try again in a moment."
+  "hintParse": "Please try again in a moment.",
+
+  "lookupSearchButton": "Search by name",
+  "@lookupSearchButton": {
+    "description": "Button under the family-code box on the first screen, for a reader who knows a name but not a code."
+  },
+  "searchTitle": "Search WikiTree",
+  "@searchTitle": {
+    "description": "Title of the search screen."
+  },
+  "searchIntro": "Know a name but not the family code? Search by name, and narrow it with a year of birth or death.",
+  "@searchIntro": {
+    "description": "What the search screen says before the first search."
+  },
+  "searchFirstName": "First name",
+  "@searchFirstName": {
+    "description": "Label of the first-name box, and of that order in the sort menu."
+  },
+  "searchLastName": "Last name",
+  "@searchLastName": {
+    "description": "Label of the last-name box, and of that order in the sort menu."
+  },
+  "searchBirthYear": "Born (year)",
+  "searchDeathYear": "Died (year)",
+  "searchBirthLimit": "WikiTree searches birth years up to 1940.",
+  "@searchBirthLimit": {
+    "description": "The rule WikiTree applies to birth years without a signed-in member. Said under the year boxes, and again if a later year is typed."
+  },
+  "searchExactSurname": "Match surname exactly",
+  "@searchExactSurname": {
+    "description": "Tick box that stops WikiTree adding name variants, such as Smythe or Schmidt for Smith."
+  },
+  "searchSubmit": "Search",
+  "searchBusy": "Searching…",
+  "searchNeedName": "Enter a first or last name.",
+  "searchNeedYear": "Years are four digits, like 1850.",
+  "searchShowing": "Showing {shown} of {total}",
+  "@searchShowing": {
+    "description": "How much of the match list is on screen. The total can be in the thousands and counts private profiles that cannot be listed.",
+    "placeholders": {
+      "shown": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "searchNoMatches": "No profiles match that search.",
+  "searchShowMore": "Show more",
+  "@searchShowMore": {
+    "description": "Button under the match list that fetches the next page. Scrolling to the end does the same."
+  },
+  "searchNarrowHint": "Too many matches? Add a first name or a year.",
+  "searchPrivateHidden": "Some matches are private profiles, which WikiTree does not list.",
+  "searchSurnameFiltered": "Some matches have a similar surname and are hidden by the exact match.",
+  "@searchSurnameFiltered": {
+    "description": "Said under the match count when the exact-surname tick hid matches with a longer or compound surname, e.g. Nakarada-Kordic for Nakarada."
+  },
+  "searchSort": "Sort by",
+  "@searchSort": {
+    "description": "Tooltip of the control that picks WikiTree's order for the matches."
+  },
+  "searchSortWikiTree": "WikiTree's order",
+  "searchSortBirth": "Birth date",
+  "searchSortDeath": "Death date",
+  "errorSearchAfter1940": "WikiTree only searches birth years up to 1940.",
+  "hintSearchAfter1940": "Search with the year of death instead, or without a year.",
+  "reviewPromptTitle": "A small favour?",
+  "@reviewPromptTitle": {
+    "description": "Heading of the dialog that asks for a store review, a few days after the app is first used."
+  },
+  "reviewPromptBody": "WikiTree Viewer is built by one person in their spare time. A short review on the store is how other family historians find it — and it really does help.",
+  "@reviewPromptBody": {
+    "description": "Why a review matters, in the developer's own voice. Warm and short, and never a promise of anything in exchange for it."
+  },
+  "reviewPromptYes": "Sure, I'll leave a review",
+  "@reviewPromptYes": {
+    "description": "Button that opens the store's review sheet. Answering it stops the app from ever asking again."
+  },
+  "reviewPromptLater": "Maybe later",
+  "@reviewPromptLater": {
+    "description": "Button that postpones the review question for three days."
+  },
+  "reviewPromptNever": "No thanks, don't ask again",
+  "@reviewPromptNever": {
+    "description": "Button that stops the app from ever asking for a review again."
+  },
+  "reviewPromptThanks": "Thank you — that genuinely helps.",
+  "@reviewPromptThanks": {
+    "description": "Short confirmation shown after the reader agrees to leave a review."
+  }
 }

@@ -49,6 +49,23 @@ abstract final class ApiConfig {
   /// keys failed. Growing the tree from its edge asks about a whole row at once,
   /// so the row is sent in batches of this many.
   static const int keyBatchSize = 40;
+
+  /// How many search results one request asks for.
+  ///
+  /// A hundred is the most WikiTree will answer in one go - `limit=101` comes
+  /// back as `Invalid 'limit'` rather than a short page - and every match is a
+  /// person the screen can draw straight away, so there is no reason to ask for
+  /// fewer. It also keeps the number of requests down when somebody pages through
+  /// a common surname.
+  static const int searchPageSize = 100;
+
+  /// The last birth year WikiTree will search without a signed-in member.
+  ///
+  /// A later year answers `Birth dates after 1940 can only be searched within the
+  /// Watchlists of logged-in members.` rather than results, so the search screen
+  /// refuses it before asking: a sentence in the reader's language is worth more
+  /// than a server error about watchlists.
+  static const int searchBirthYearCeiling = 1940;
 }
 
 abstract final class WebConfig {
@@ -69,6 +86,26 @@ abstract final class WebConfig {
 abstract final class AppInfo {
   /// A brand, not a piece of prose: the same in every language.
   static const String displayName = 'WikiTree Viewer';
+
+  /// How long a new install is left alone before the app asks for a review.
+  ///
+  /// Three days is the "loosely" part: the app only ever asks on startup, so the
+  /// real moment is the first launch at or after this. Measured from the first
+  /// launch after the question was added, not from anything an earlier version
+  /// wrote - a device that has used the app for years and a fresh install are the
+  /// same here.
+  static const Duration reviewWait = Duration(days: 3);
+
+  /// How long "maybe later" is honoured for, counted from the moment they said
+  /// it, not from the first launch.
+  static const Duration reviewRepeat = Duration(days: 3);
+
+  /// How long the question waits after the app has drawn its first screen.
+  ///
+  /// A review request that beat the app onto the screen would read as an
+  /// interstitial, and a delay also lets a link that opened a tree push its own
+  /// screen first - a launch the question should not interrupt.
+  static const Duration reviewPromptDelay = Duration(seconds: 2);
 
   /// The emblem, declared in pubspec.yaml. The launcher icons are rendered from
   /// this same artwork (see tool/make_launcher_icons.dart).

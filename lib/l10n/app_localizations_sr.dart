@@ -332,4 +332,104 @@ class AppLocalizationsSr extends AppLocalizations {
 
   @override
   String get hintParse => 'Probajte ponovo za trenutak.';
+
+  @override
+  String get lookupSearchButton => 'Traži po imenu';
+
+  @override
+  String get searchTitle => 'Pretraga WikiTree-a';
+
+  @override
+  String get searchIntro =>
+      'Znate ime ali ne i porodični kod? Tražite po imenu i suzite pretragu godinom rođenja ili smrti.';
+
+  @override
+  String get searchFirstName => 'Ime';
+
+  @override
+  String get searchLastName => 'Prezime';
+
+  @override
+  String get searchBirthYear => 'Rođenje (godina)';
+
+  @override
+  String get searchDeathYear => 'Smrt (godina)';
+
+  @override
+  String get searchBirthLimit => 'WikiTree pretražuje godine rođenja do 1940.';
+
+  @override
+  String get searchExactSurname => 'Tačno prezime';
+
+  @override
+  String get searchSubmit => 'Traži';
+
+  @override
+  String get searchBusy => 'Pretraga…';
+
+  @override
+  String get searchNeedName => 'Unesite ime ili prezime.';
+
+  @override
+  String get searchNeedYear => 'Godina ima četiri cifre, na primer 1850.';
+
+  @override
+  String searchShowing(int shown, int total) {
+    return 'Prikazano $shown od $total';
+  }
+
+  @override
+  String get searchNoMatches => 'Nijedan profil ne odgovara ovoj pretrazi.';
+
+  @override
+  String get searchShowMore => 'Prikaži još';
+
+  @override
+  String get searchNarrowHint => 'Previše rezultata? Dodajte ime ili godinu.';
+
+  @override
+  String get searchPrivateHidden =>
+      'Neki rezultati su privatni profili koje WikiTree ne prikazuje.';
+
+  @override
+  String get searchSurnameFiltered =>
+      'Neki rezultati imaju slično prezime i skriveni su zbog tačnog poklapanja.';
+
+  @override
+  String get searchSort => 'Sortiraj po';
+
+  @override
+  String get searchSortWikiTree => 'Redosled WikiTree-a';
+
+  @override
+  String get searchSortBirth => 'Datum rođenja';
+
+  @override
+  String get searchSortDeath => 'Datum smrti';
+
+  @override
+  String get errorSearchAfter1940 =>
+      'WikiTree pretražuje samo godine rođenja do 1940.';
+
+  @override
+  String get hintSearchAfter1940 => 'Tražite po godini smrti ili bez godine.';
+
+  @override
+  String get reviewPromptTitle => 'Mala molba?';
+
+  @override
+  String get reviewPromptBody =>
+      'WikiTree Viewer pravi jedna osoba u slobodno vreme. Kratka ocena u prodavnici je način na koji drugi rodoslovci pronalaze aplikaciju — i zaista pomaže.';
+
+  @override
+  String get reviewPromptYes => 'Naravno, ostaviću ocenu';
+
+  @override
+  String get reviewPromptLater => 'Možda kasnije';
+
+  @override
+  String get reviewPromptNever => 'Ne, hvala, ne pitaj više';
+
+  @override
+  String get reviewPromptThanks => 'Hvala — zaista pomaže.';
 }

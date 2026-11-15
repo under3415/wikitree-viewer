@@ -648,6 +648,192 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Please try again in a moment.'**
   String get hintParse;
+
+  /// Button under the family-code box on the first screen, for a reader who knows a name but not a code.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by name'**
+  String get lookupSearchButton;
+
+  /// Title of the search screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Search WikiTree'**
+  String get searchTitle;
+
+  /// What the search screen says before the first search.
+  ///
+  /// In en, this message translates to:
+  /// **'Know a name but not the family code? Search by name, and narrow it with a year of birth or death.'**
+  String get searchIntro;
+
+  /// Label of the first-name box, and of that order in the sort menu.
+  ///
+  /// In en, this message translates to:
+  /// **'First name'**
+  String get searchFirstName;
+
+  /// Label of the last-name box, and of that order in the sort menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Last name'**
+  String get searchLastName;
+
+  /// No description provided for @searchBirthYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Born (year)'**
+  String get searchBirthYear;
+
+  /// No description provided for @searchDeathYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Died (year)'**
+  String get searchDeathYear;
+
+  /// The rule WikiTree applies to birth years without a signed-in member. Said under the year boxes, and again if a later year is typed.
+  ///
+  /// In en, this message translates to:
+  /// **'WikiTree searches birth years up to 1940.'**
+  String get searchBirthLimit;
+
+  /// Tick box that stops WikiTree adding name variants, such as Smythe or Schmidt for Smith.
+  ///
+  /// In en, this message translates to:
+  /// **'Match surname exactly'**
+  String get searchExactSurname;
+
+  /// No description provided for @searchSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get searchSubmit;
+
+  /// No description provided for @searchBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Searching…'**
+  String get searchBusy;
+
+  /// No description provided for @searchNeedName.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a first or last name.'**
+  String get searchNeedName;
+
+  /// No description provided for @searchNeedYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Years are four digits, like 1850.'**
+  String get searchNeedYear;
+
+  /// How much of the match list is on screen. The total can be in the thousands and counts private profiles that cannot be listed.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing {shown} of {total}'**
+  String searchShowing(int shown, int total);
+
+  /// No description provided for @searchNoMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No profiles match that search.'**
+  String get searchNoMatches;
+
+  /// Button under the match list that fetches the next page. Scrolling to the end does the same.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more'**
+  String get searchShowMore;
+
+  /// No description provided for @searchNarrowHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many matches? Add a first name or a year.'**
+  String get searchNarrowHint;
+
+  /// No description provided for @searchPrivateHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Some matches are private profiles, which WikiTree does not list.'**
+  String get searchPrivateHidden;
+
+  /// Said under the match count when the exact-surname tick hid matches with a longer or compound surname, e.g. Nakarada-Kordic for Nakarada.
+  ///
+  /// In en, this message translates to:
+  /// **'Some matches have a similar surname and are hidden by the exact match.'**
+  String get searchSurnameFiltered;
+
+  /// Tooltip of the control that picks WikiTree's order for the matches.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort by'**
+  String get searchSort;
+
+  /// No description provided for @searchSortWikiTree.
+  ///
+  /// In en, this message translates to:
+  /// **'WikiTree\'s order'**
+  String get searchSortWikiTree;
+
+  /// No description provided for @searchSortBirth.
+  ///
+  /// In en, this message translates to:
+  /// **'Birth date'**
+  String get searchSortBirth;
+
+  /// No description provided for @searchSortDeath.
+  ///
+  /// In en, this message translates to:
+  /// **'Death date'**
+  String get searchSortDeath;
+
+  /// No description provided for @errorSearchAfter1940.
+  ///
+  /// In en, this message translates to:
+  /// **'WikiTree only searches birth years up to 1940.'**
+  String get errorSearchAfter1940;
+
+  /// No description provided for @hintSearchAfter1940.
+  ///
+  /// In en, this message translates to:
+  /// **'Search with the year of death instead, or without a year.'**
+  String get hintSearchAfter1940;
+
+  /// Heading of the dialog that asks for a store review, a few days after the app is first used.
+  ///
+  /// In en, this message translates to:
+  /// **'A small favour?'**
+  String get reviewPromptTitle;
+
+  /// Why a review matters, in the developer's own voice. Warm and short, and never a promise of anything in exchange for it.
+  ///
+  /// In en, this message translates to:
+  /// **'WikiTree Viewer is built by one person in their spare time. A short review on the store is how other family historians find it — and it really does help.'**
+  String get reviewPromptBody;
+
+  /// Button that opens the store's review sheet. Answering it stops the app from ever asking again.
+  ///
+  /// In en, this message translates to:
+  /// **'Sure, I\'ll leave a review'**
+  String get reviewPromptYes;
+
+  /// Button that postpones the review question for three days.
+  ///
+  /// In en, this message translates to:
+  /// **'Maybe later'**
+  String get reviewPromptLater;
+
+  /// Button that stops the app from ever asking for a review again.
+  ///
+  /// In en, this message translates to:
+  /// **'No thanks, don\'t ask again'**
+  String get reviewPromptNever;
+
+  /// Short confirmation shown after the reader agrees to leave a review.
+  ///
+  /// In en, this message translates to:
+  /// **'Thank you — that genuinely helps.'**
+  String get reviewPromptThanks;
 }
 
 class _AppLocalizationsDelegate

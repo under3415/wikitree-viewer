@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.8+8
+version: 1.0.9+9
 environment:
   sdk: ^3.13.7
 
@@ -56,6 +56,18 @@ dependencies:
   firebase_crashlytics: ^6.0.1
   app_links: ^7.2.2
   share_plus: ^13.3.1
+
+  # The store's own review sheet (Play In-App Review, App Store SKStoreReview).
+  # Upstream (britannio/in_app_review) is unmaintained, so this is the fork the
+  # maintainer of this app keeps for it: the same 2.0.13 plugin, with the Android
+  # library module made to build under the AGP 9 this project uses. Pinned to a
+  # branch rather than a tag because the fork exists for that fix; `pubspec.lock`
+  # records the resolved commit, so builds stay reproducible.
+  in_app_review:
+    git:
+      url: https://github.com/under3415/in_app_review.git
+      ref: master
+      path: in_app_review
 
   # Material widgets and their localisations. Flutter 3.47 moved them out of
   # the SDK: `package:flutter/material.dart` is deprecated in favour of this.
