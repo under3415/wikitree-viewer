@@ -297,7 +297,8 @@ number nobody needs, so the pill says `More` instead - and it still works.
 ## Requirements
 
 - Flutter 3.47+ / Dart 3.13+
-- Android SDK for Android builds; a Mac for iOS builds
+- Android SDK for Android builds; iOS builds run on a GitHub-hosted macOS runner, so
+  no Mac is needed - see [docs/ios-release.md](docs/ios-release.md)
 - Firebase project `wikitree-viewer` (crash reporting only)
 
 ## Run
@@ -436,6 +437,21 @@ Flutter also prints "The generated ELF library contains unobfuscated DWARF debug
 information" on these builds. That is native debug information, kept so native frames
 can be symbolised; the Dart identifiers are gone - checked by searching the shipped
 `libapp.so` for class and method names from `lib/`, none survive.
+
+### iOS (App Store)
+
+There is no Mac here, so the iOS half is built by the manual **iOS release** workflow
+(`.github/workflows/ios-release.yml`) on a GitHub-hosted macOS runner: it takes a
+version and build number, runs `flutter build ipa --export-method app-store` with the
+same obfuscation and split symbols as the Android build, keeps the IPA and the
+`.symbols` file as artifacts, and uploads to App Store Connect with `xcrun altool`. The
+certificate, provisioning profile, API key and repository secrets it expects are set
+up once from Windows; [docs/ios-release.md](docs/ios-release.md) is that setup, in
+order, and ends with the App Store metadata that Play has no equivalent of.
+
+One difference from Android is worth knowing before the first run: the iOS bundle id
+`io.github.under3415.wikitreeviewer` and its App Store Connect record have to exist
+before anything can be uploaded, and `flutter pub get` cannot create them.
 
 ## The repository
 

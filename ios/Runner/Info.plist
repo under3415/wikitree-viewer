@@ -58,6 +58,11 @@
 	</array>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<!-- The app speaks HTTPS to the WikiTree API and uses no other cryptography,
+	     so App Store Connect is told this once here instead of being asked the
+	     encryption question on every upload. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<!-- Links are read by the app_links plugin (lib/core/deep_links.dart), not by
 	     Flutter's own deep-link handler: with that handler on, a link arrives as a
 	     route push for a name the app does not have, which crashed release builds
