@@ -189,9 +189,9 @@ jobs:
           echo "team=$(/usr/libexec/PlistBuddy -c 'Print :TeamIdentifier:0' "$work/profile.plist")" >> "$GITHUB_OUTPUT"
           echo "app-id=$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:application-identifier' "$work/profile.plist")" >> "$GITHUB_OUTPUT"
 
-      # The signing settings live in the workflow, not in the repository: the
-      # team id is the only one of them that never changes, and a profile name
-      # does change every time one is regenerated.
+      # Both values below come from the profile itself, which already carries the
+      # team id and its own name; the repository variables only override them, so
+      # a typo in a variable cannot stop a build that would otherwise work.
       - name: Point the Xcode project at that identity
         env:
           APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
@@ -201,23 +201,25 @@ jobs:
           PROFILE_APP_ID: ${{ steps.signing.outputs.app-id }}
         run: |
           set -euo pipefail
-          [ -n "${APPLE_TEAM_ID:-}" ] || { echo "::error::Set the APPLE_TEAM_ID repository variable (docs/ios-release.md)."; exit 1; }
-          [ -n "${IOS_PROFILE_NAME:-}" ] || { echo "::error::Set the IOS_PROFILE_NAME repository variable (docs/ios-release.md)."; exit 1; }
+          team="${APPLE_TEAM_ID:-$PROFILE_TEAM}"
+          profile_name="${IOS_PROFILE_NAME:-$PROFILE_NAME}"
+          [ -n "$team" ] || { echo "::error::No team id: neither APPLE_TEAM_ID nor the profile has one."; exit 1; }
+          [ -n "$profile_name" ] || { echo "::error::No profile name: neither IOS_PROFILE_NAME nor the profile has one."; exit 1; }
 
           bundle=$(awk -F' = ' '/PRODUCT_BUNDLE_IDENTIFIER = /{ id=$2; sub(/;$/, "", id); if (id !~ /\.RunnerTests$/) { print id; exit } }' \
             ios/Runner.xcodeproj/project.pbxproj)
           [ -n "$bundle" ] || { echo "::error::No PRODUCT_BUNDLE_IDENTIFIER found in the Xcode project."; exit 1; }
 
-          if [ "$PROFILE_TEAM" != "$APPLE_TEAM_ID" ]; then
-            echo "::error::The profile belongs to team $PROFILE_TEAM, not APPLE_TEAM_ID ($APPLE_TEAM_ID)."
+          if [ "$PROFILE_TEAM" != "$team" ]; then
+            echo "::error::The profile belongs to team $PROFILE_TEAM but the build is set to $team."
             exit 1
           fi
           case "$PROFILE_APP_ID" in
             *".$bundle") ;;
             *) echo "::error::The profile is for $PROFILE_APP_ID but the app is $bundle."; exit 1 ;;
           esac
-          if [ "$PROFILE_NAME" != "$IOS_PROFILE_NAME" ]; then
-            echo "::warning::The profile is called '$PROFILE_NAME' while IOS_PROFILE_NAME is '$IOS_PROFILE_NAME'; the name on the profile wins."
+          if [ -n "${IOS_PROFILE_NAME:-}" ] && [ "$PROFILE_NAME" != "$IOS_PROFILE_NAME" ]; then
+            echo "::warning::The profile is called '$PROFILE_NAME' while IOS_PROFILE_NAME says '$IOS_PROFILE_NAME'; the name on the profile wins."
           fi
 
           # Release.xcconfig is the base configuration of the Release and Profile
@@ -227,9 +229,9 @@ jobs:
           cat >> ios/Flutter/Release.xcconfig <<EOF
 
           // Injected by .github/workflows/ios-release.yml for this build only.
-          DEVELOPMENT_TEAM = $APPLE_TEAM_ID
+          DEVELOPMENT_TEAM = $team
           CODE_SIGN_STYLE = Manual
-          PROVISIONING_PROFILE_SPECIFIER = $PROFILE_NAME
+          PROVISIONING_PROFILE_SPECIFIER = $profile_name
           EOF
 
           # The Flutter template pins the identity at project level to "iPhone
