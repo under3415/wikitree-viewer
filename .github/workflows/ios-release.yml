@@ -103,22 +103,37 @@ jobs:
           set -euo pipefail
           [ -n "${P12_BASE64:-}" ] || { echo "::error::The IOS_DISTRIBUTION_P12 secret is empty (docs/ios-release.md)."; exit 1; }
           [ -n "${PROFILE_BASE64:-}" ] || { echo "::error::The IOS_PROVISIONING_PROFILE secret is empty (docs/ios-release.md)."; exit 1; }
+          [ -n "${P12_PASSWORD:-}" ] || { echo "::error::The IOS_DISTRIBUTION_P12_PASSWORD secret is empty (docs/ios-release.md)."; exit 1; }
           work="$RUNNER_TEMP/signing"
           mkdir -p "$work"
 
           printf '%s' "$P12_BASE64" | openssl base64 -d > "$work/distribution.p12"
           printf '%s' "$PROFILE_BASE64" | openssl base64 -d > "$work/profile.mobileprovision"
-          echo "certificate : $(wc -c < "$work/distribution.p12") bytes"
-          echo "profile     : $(wc -c < "$work/profile.mobileprovision") bytes"
+          p12_size=$(wc -c < "$work/distribution.p12")
+          echo "certificate   : $p12_size bytes, starts 0x$(head -c1 "$work/distribution.p12" | od -An -tx1 | tr -d ' \n') (a p12 starts 0x30)"
+          echo "profile       : $(wc -c < "$work/profile.mobileprovision") bytes"
+          echo "secret lengths: ${#P12_BASE64} base64 chars, password ${#P12_PASSWORD} chars (built here: 4280 and 23)"
 
           # "One or more parameters passed to a function were not valid" is what
           # `security import` says for both a corrupt secret and a wrong password,
-          # so check the two things that actually go wrong and name the secret.
+          # so check the two things that actually go wrong, and name the culprit.
           if ! openssl pkcs12 -in "$work/distribution.p12" -passin "pass:$P12_PASSWORD" -noout 2> "$work/p12.err"; then
-            echo "::error::IOS_DISTRIBUTION_P12 and IOS_DISTRIBUTION_P12_PASSWORD do not open together."
-            sed 's/^/  openssl: /' "$work/p12.err"
-            echo "::error::Re-enter both from $HOME/keys: the base64 of distribution.p12, and its password with no trailing space."
-            exit 1
+            # A pasted password very often arrives with a line break glued on.
+            trimmed=$(printf '%s' "$P12_PASSWORD" | tr -d '\r\n')
+            if [ "$trimmed" != "$P12_PASSWORD" ] && openssl pkcs12 -in "$work/distribution.p12" -passin "pass:$trimmed" -noout 2>/dev/null; then
+              echo "::warning::IOS_DISTRIBUTION_P12_PASSWORD had a line break in it; trimmed to ${#trimmed} characters."
+              P12_PASSWORD="$trimmed"
+            else
+              echo "::error::IOS_DISTRIBUTION_P12 and IOS_DISTRIBUTION_P12_PASSWORD do not open together."
+              sed 's/^/  openssl: /' "$work/p12.err"
+              if [ "$p12_size" -lt 1000 ]; then
+                echo "::error::The decoded certificate is $p12_size bytes, so IOS_DISTRIBUTION_P12 is truncated, or it is not distribution.p12."
+              else
+                echo "::error::The decoded certificate is $p12_size bytes, so IOS_DISTRIBUTION_P12_PASSWORD is the wrong value."
+              fi
+              echo "::error::Both live in the keys folder on the PC: distribution.p12.base64.txt and the password from the export."
+              exit 1
+            fi
           fi
 
           keychain="$work/build.keychain-db"
