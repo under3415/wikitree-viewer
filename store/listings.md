@@ -382,6 +382,88 @@ ovde vidite isto je ono koje zajednica tamo održava.
 
 ---
 
+## App Store (iOS)
+
+Apple's limits differ from Play's: **name 30**, **subtitle 30**, **promotional text
+170**, **keywords 100**, **description 4000**. The counts below are measured, not
+estimated (`build/_store_text.py` did it).
+
+The name keeps *unofficial* for the same reason the Play title does - WikiTree's name
+and logo are theirs, and a listing that looks official invites confusion and a
+takedown request. `WikiTree Viewer` (15) fits too if the brackets are unwanted; the
+first line of the description says it either way.
+
+The promotional text is the only field that can be changed without submitting a new
+version, so it is where a "what's new" line belongs between releases. Keep it one
+line: Apple's box accepts newlines, but a stray one wraps badly on the product page.
+
+Keywords are comma-separated with **no spaces after the commas**, and must not repeat
+words the name and subtitle already carry (`wikitree`, `viewer`, `family`, `tree`) -
+Apple indexes those regardless, so repeating them only wastes the hundred.
+
+**Name** (28/30)
+
+```
+WikiTree Viewer (unofficial)
+```
+
+**Subtitle** (28/30)
+
+```
+Read-only family tree viewer
+```
+
+**Promotional text** (158/170)
+
+```
+New on the App Store: open any WikiTree profile as a family tree, tap anyone to re-centre, and share a link to the branch you are reading. No account, no ads.
+```
+
+**Keywords** (79/100)
+
+```
+genealogy,ancestry,ancestors,pedigree,lineage,roots,relatives,history,bloodline
+```
+
+**Description** (1768/4000)
+
+```
+WikiTree Viewer is an unofficial, read-only viewer for family trees published on WikiTree. It is not affiliated with WikiTree.com, and all family data comes from WikiTree's public API under their terms.
+
+WHY WIKITREE IS WORTH YOUR TIME
+WikiTree is a global, community-built family tree that is open to everyone and free to use - no subscription, no paywall. That matters more than it sounds: a tree you can read today will still be readable to your grandchildren, instead of living behind a subscription that ends the day the payments stop.
+
+LOOK UP PEOPLE WHO ARE ALREADY THERE
+Type a WikiTree ID or paste a profile link. Try Windsor-1 or Kennedy-96 to see how it works: the app draws the family around that person as an hourglass tree, with ancestors above, descendants below, and photos, dates and places on every card.
+
+SEE YOUR OWN TREE
+Build your own tree on WikiTree.com first - it is free - then open it here to walk through it on a phone, and send it to family and friends as a link they can tap.
+
+MADE FOR READING
+- drag to pan, pinch to zoom, tap anyone to make them the middle of the tree
+- back and close, so exploring never loses your place
+- long-press for details and a link to the full profile on WikiTree
+- share the family you are looking at as a link that opens the same view
+- English, German, Spanish, Portuguese, French and Serbian
+- iPhone and iPad, light and dark
+
+WHAT IT DOES NOT DO
+- no account, no sign-in, no ads, no analytics, no tracking
+- read-only: nothing is edited or uploaded, and no profile data is stored on your device
+- only anonymous crash reports, so that a broken screen can be fixed
+
+WikiTree Viewer is a reading companion for WikiTree, not a copy of it: the tree you visit here is the same one the community curates there.
+```
+
+Three things Apple checks that have no Play equivalent, beyond the text above: the
+**App Privacy** questionnaire (Diagnostics → Crash Data, not linked, not tracking),
+**export compliance** (`ITSAppUsesNonExemptEncryption` is already `false` in
+`ios/Runner/Info.plist`), and screenshots at the 6.9" iPhone and 13" iPad sizes -
+see *docs/ios-release.md*.
+
+---
+
+
 ## Before you publish
 
 Play asks a few things this text does not cover, and they matter for review:

@@ -1,0 +1,120 @@
+name: iOS screenshots
+
+# App Store screenshots at the sizes Apple asks for, taken in the iOS Simulator on
+# a macOS runner: no Mac, no device, and no signing - a simulator build needs no
+# certificate and no provisioning profile, so this workflow has no secrets at all.
+#
+# Apple wants a 6.9" iPhone set (1320x2868) and, because TARGETED_DEVICE_FAMILY is
+# "1,2", a 13" iPad set as well. Both are shot here; the PNGs land in the run's
+# artifacts.
+
+on:
+  workflow_dispatch:
+    inputs:
+      wiki-id:
+        description: 'WikiTree ID the tree screenshots should show.'
+        required: true
+        default: 'Einstein-1'
+      hold:
+        description: 'Seconds to wait after the deep link, before the tree is shot.'
+        required: false
+        default: '12'
+
+env:
+  FLUTTER_VERSION: '3.50.0'
+  BUNDLE_ID: io.github.under3415.wikitreeviewer
+
+jobs:
+  shoot:
+    name: Shoot the screens
+    runs-on: macos-latest
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      # Simulator builds are debug by definition: `flutter build ios` refuses
+      # release and profile for a simulator. The DEBUG banner is not an issue
+      # because lib/app.dart already sets debugShowCheckedModeBanner: false.
+      - name: Build for the simulator
+        run: |
+          flutter pub get
+          flutter build ios --simulator --debug
+
+      - name: Boot a simulator per device and take the shots
+        env:
+          WIKI_ID: ${{ inputs.wiki-id }}
+          HOLD: ${{ inputs.hold }}
+        run: |
+          set -euo pipefail
+          app=build/ios/iphonesimulator/Runner.app
+          [ -d "$app" ] || { echo "::error::$app was not built."; exit 1; }
+
+          runtime=$(xcrun simctl list runtimes | grep -o 'com\.apple\.CoreSimulator\.SimRuntime\.iOS-[0-9-]*' | sed -n 1p)
+          [ -n "$runtime" ] || { echo "::error::No iOS runtime on this image."; xcrun simctl list runtimes; exit 1; }
+          echo "runtime: $runtime"
+
+          shoot() {
+            devtype=$1
+            label=$2
+            out=$3
+            mkdir -p "$out"
+            udid=$(xcrun simctl create "shots-$label-$GITHUB_RUN_ID" "$devtype" "$runtime")
+            echo "== $label: $udid"
+            xcrun simctl boot "$udid"
+            xcrun simctl bootstatus "$udid" -b
+            # 9:41 and a full battery, so the artwork looks like Apple's own and
+            # the clock does not give away when the shot was taken.
+            xcrun simctl status_bar "$udid" override \
+              --time '9:41' --batteryState charged --batteryLevel 100 \
+              --wifiBars 3 --cellularBars 4 || echo "::warning::status bar not overridden"
+            xcrun simctl install "$udid" "$app"
+            xcrun simctl launch "$udid" "$BUNDLE_ID"
+            # Startup waits on Firebase for up to 5 s before giving up, so this
+            # also covers the first paint.
+            sleep 12
+            xcrun simctl io "$udid" screenshot "$out/1-lookup.png"
+            # The app's own deep link; see lib/core/deep_links.dart.
+            xcrun simctl openurl "$udid" "wikitreeviewer://person/$WIKI_ID"
+            sleep "$HOLD"
+            xcrun simctl io "$udid" screenshot "$out/2-tree.png"
+            xcrun simctl shutdown "$udid" || true
+            xcrun simctl delete "$udid" || true
+          }
+
+          # Names move with every Xcode; match the identifier instead.
+          iphone=$(xcrun simctl list devicetypes | grep -o 'com\.apple\.CoreSimulator\.SimDeviceType\.iPhone-1[6-9]-Pro-Max' | sed -n 1p)
+          ipad=$(xcrun simctl list devicetypes | grep -o 'com\.apple\.CoreSimulator\.SimDeviceType\.iPad-Pro-13-inch[^)]*' | sed -n 1p)
+          [ -n "$iphone" ] || {
+            echo "::error::No 6.9-inch iPhone simulator type on this image."
+            xcrun simctl list devicetypes | grep -i 'iPhone' || true
+            exit 1
+          }
+          echo "iPhone: $iphone"
+          shoot "$iphone" iphone-6.9 screenshots/iphone-6.9
+
+          if [ -n "$ipad" ]; then
+            echo "iPad: $ipad"
+            shoot "$ipad" ipad-13 screenshots/ipad-13
+          else
+            echo "::warning::No 13-inch iPad simulator type; iPhone shots only. Set TARGETED_DEVICE_FAMILY to \"1\" if iPad is not meant to be supported."
+          fi
+
+          # App Store Connect rejects the wrong pixels, so check them here.
+          for f in screenshots/*/*.png; do
+            w=$(sips -g pixelWidth "$f" | awk '/pixelWidth/{print $2}')
+            h=$(sips -g pixelHeight "$f" | awk '/pixelHeight/{print $2}')
+            echo "$f ${w}x${h}"
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-screenshots-${{ github.run_id }}
+          if-no-files-found: error
+          path: screenshots
