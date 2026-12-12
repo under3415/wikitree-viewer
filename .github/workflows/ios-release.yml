@@ -108,13 +108,26 @@ jobs:
 
           printf '%s' "$P12_BASE64" | openssl base64 -d > "$work/distribution.p12"
           printf '%s' "$PROFILE_BASE64" | openssl base64 -d > "$work/profile.mobileprovision"
+          echo "certificate : $(wc -c < "$work/distribution.p12") bytes"
+          echo "profile     : $(wc -c < "$work/profile.mobileprovision") bytes"
+
+          # "One or more parameters passed to a function were not valid" is what
+          # `security import` says for both a corrupt secret and a wrong password,
+          # so check the two things that actually go wrong and name the secret.
+          if ! openssl pkcs12 -in "$work/distribution.p12" -passin "pass:$P12_PASSWORD" -noout 2> "$work/p12.err"; then
+            echo "::error::IOS_DISTRIBUTION_P12 and IOS_DISTRIBUTION_P12_PASSWORD do not open together."
+            sed 's/^/  openssl: /' "$work/p12.err"
+            echo "::error::Re-enter both from $HOME/keys: the base64 of distribution.p12, and its password with no trailing space."
+            exit 1
+          fi
 
           keychain="$work/build.keychain-db"
           security create-keychain -p "$KEYCHAIN_PASSWORD" "$keychain"
           security set-keychain-settings -lut 21600 "$keychain"
           security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$keychain"
-          security import "$work/distribution.p12" -k "$keychain" -P "$P12_PASSWORD" \
-            -T /usr/bin/codesign -T /usr/bin/security -T /usr/bin/xcodebuild
+          # -A and -f pkcs12 rather than a -T list: same effect on an ephemeral
+          # runner, and it is the form that imports OpenSSL-made p12 files.
+          security import "$work/distribution.p12" -k "$keychain" -P "$P12_PASSWORD" -A -f pkcs12
           # Without this the key stays private to the importing process and
           # codesign is refused with "no identity found".
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$keychain"
@@ -133,7 +146,17 @@ jobs:
           done
 
           # Fail here, with a readable message, rather than inside xcodebuild.
-          security find-identity -v -p codesigning "$keychain"
+          identities=$(security find-identity -v -p codesigning "$keychain")
+          echo "$identities"
+          # Matched in the shell rather than piped into grep -q, which would close
+          # the pipe early and trip pipefail.
+          case "$identities" in
+            *"Apple Distribution"*) ;;
+            *)
+              echo "::error::No Apple Distribution identity in the keychain after the import."
+              exit 1
+              ;;
+          esac
 
           echo "name=$(/usr/libexec/PlistBuddy -c 'Print :Name' "$work/profile.plist")" >> "$GITHUB_OUTPUT"
           echo "team=$(/usr/libexec/PlistBuddy -c 'Print :TeamIdentifier:0' "$work/profile.plist")" >> "$GITHUB_OUTPUT"
