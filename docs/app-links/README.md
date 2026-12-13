@@ -1,4 +1,10 @@
-# Android App Links for WikiTree Viewer
+# App Links for WikiTree Viewer
+
+The app shares an ordinary `https://` link, and both platforms open it directly
+once their association file is in place: **Android App Links** through
+`assetlinks.json`, **iOS Universal Links** through `apple-app-site-association`.
+The Android half is described first because it came first; the iOS half is at the
+end, and both are live.
 
 The app shares an ordinary `https://` link, because messengers and note apps
 only turn http(s) URLs into something tappable:
@@ -90,6 +96,10 @@ with a `docs/.nojekyll` beside it - no second repository. It also means changing
 * **App installed, link verified** - Android opens the tree directly. This works
   from Viber, OneNote, e-mail, anywhere: the OS intercepts the https link before
   any browser is involved.
+* **iPhone or iPad with the app installed** - the same, through Universal Links:
+  iOS hands the URL to the app, `DeepLink.keyFrom` reads the code out of `?id=`,
+  and the tree appears. Neither Safari nor the landing page is involved, and there
+  is no "Open in WikiTree Viewer?" question.
 * **App installed, not verified (or the tap happens inside an in-app WebView)** -
   the browser shows `docs/open/index.html`, which has an "Open in the app" button
   that uses an `intent://` URL, plus the family code to copy.
@@ -99,3 +109,68 @@ with a `docs/.nojekyll` beside it - no second repository. It also means changing
 The `wikitreeviewer://person/<id>` scheme still works and is still registered, but
 nothing shares it any more: most apps do not linkify custom schemes, so it was
 dead text in Viber and OneNote.
+
+## iOS: Universal Links
+
+Same host, same share link, one more file beside `assetlinks.json`:
+
+```
+.well-known/apple-app-site-association      (no .json extension)
+```
+
+```json
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["KJAN93F498.io.github.under3415.wikitreeviewer"],
+        "components": [
+          { "/": "/wikitree-viewer/open/*", "comment": "shared family links" }
+        ]
+      }
+    ]
+  }
+}
+```
+
+Three things have to agree, and two of them are in this repository:
+
+| Where | What |
+| --- | --- |
+| `ios/Runner/Runner.entitlements` | `com.apple.developer.associated-domains` = `applinks:under3415.github.io` |
+| `ios/Runner.xcodeproj/project.pbxproj` | `CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements` in Debug, Release and Profile - without it the capability is never embedded and links quietly keep opening Safari |
+| the App ID in the developer portal | the **Associated Domains** capability, ticked |
+
+Ticking that capability changes the App ID, so the App Store profile has to be
+regenerated (*Profiles → the profile → Edit → Save → Download*) and the
+`IOS_PROVISIONING_PROFILE` secret replaced with the new file. A build against the
+old profile fails signing with *"doesn't include the
+com.apple.developer.associated-domains entitlement"* - that error means this step
+was missed, not that the entitlement is wrong.
+
+`components` keeps the claim narrow: only `/wikitree-viewer/open/*` opens the app,
+so the privacy policy and the rest of the site stay in the browser. If
+`AppInfo.appLinkPath` changes, this pattern changes with it.
+
+### Checking it
+
+1. `https://under3415.github.io/.well-known/apple-app-site-association` must return
+   the JSON. GitHub Pages serves it as `application/octet-stream`, which Apple
+   accepts; what it will not accept is a redirect or a 404.
+2. `https://app-site-association.cdn-apple.com/a/v1/under3415.github.io` is Apple's
+   own copy. It is fetched on first request and then cached for up to a day, so a
+   change here is not instant.
+3. On a real iPhone with a TestFlight build installed, open the link in Notes or
+   Messages and tap it: the app must open. The first tap after installing may still
+   reach Safari until the association has been fetched - retry, or reinstall the app
+   to force it.
+
+Universal Links cannot be checked in the iOS Simulator, which is why
+`.github/workflows/ios-screenshots.yml` never uses a URL: it tells the app which
+screen to open through its launch environment instead.
+
+### Without the app
+
+`docs/open/index.html` is still the answer, and now picks the right store: the App
+Store on iPhone and iPad, Google Play everywhere else. It also carries Safari's own
+`apple-itunes-app` banner, which appears once the app is released.

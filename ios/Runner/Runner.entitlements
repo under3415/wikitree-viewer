@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Universal Links: the same host that verifies the Android App Link
+	     (https://under3415.github.io/.well-known/assetlinks.json), with the
+	     matching apple-app-site-association beside it. With this entitlement an
+	     https share link opens the app directly on iOS, instead of Safari showing
+	     docs/open/index.html and asking whether to open the app.
+
+	     The host has to match AppInfo.appLinkHost in lib/core/constants.dart, the
+	     intent filter in AndroidManifest.xml, and the AASA's appIDs entry. The
+	     profile has to carry com.apple.developer.associated-domains too: without
+	     it the build fails signing with "doesn't include the
+	     com.apple.developer.associated-domains entitlement". -->
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:under3415.github.io</string>
+	</array>
+</dict>
+</plist>

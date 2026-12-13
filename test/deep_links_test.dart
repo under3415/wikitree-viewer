@@ -120,6 +120,22 @@ void main() {
       );
       expect(DeepLink.keyFrom(Uri.parse('mailto:someone@example.com')), isNull);
     });
+
+    // Universal Links hand the whole URL over on iOS, so the other pages on the
+    // same host arrive here too. Opening a tree because somebody tapped the
+    // privacy policy would be worse than doing nothing.
+    test('ignores the rest of its own site', () {
+      expect(
+        DeepLink.keyFrom(
+          Uri.parse('https://under3415.github.io/wikitree-viewer/privacy/'),
+        ),
+        isNull,
+      );
+      expect(
+        DeepLink.keyFrom(Uri.parse('https://under3415.github.io/')),
+        isNull,
+      );
+    });
   });
 
   group('shareMessage', () {

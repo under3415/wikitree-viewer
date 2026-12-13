@@ -121,6 +121,16 @@ checks that the profile's team and bundle id agree with the project and with
 `APPLE_TEAM_ID`, and says so in one line instead of letting `xcodebuild` fail with
 "no profiles were found".
 
+One capability is enabled on the App ID - **Associated Domains**, which is what
+makes shared links open the app on iOS (see [docs/app-links](../app-links/README.md)) -
+and the profile carries it, as `com.apple.developer.associated-domains = *`. The
+domains themselves live in `ios/Runner/Runner.entitlements`, and the project signs
+with that file (`CODE_SIGN_ENTITLEMENTS` in all three Runner configurations). If a
+capability is ever enabled later, the profile has to be regenerated (*Profiles →
+the profile → Edit → Save → Download*) and `IOS_PROVISIONING_PROFILE` replaced: a
+build against the old profile fails with *"doesn't include the
+com.apple.developer.associated-domains entitlement"*.
+
 ### 4. The App Store Connect API key
 
 appstoreconnect.apple.com → **Users and Access** → **Integrations** (older accounts:

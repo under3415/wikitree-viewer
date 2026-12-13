@@ -229,10 +229,14 @@ since Play re-signs the app with a key of its own - are in
 `docs/app-links/README.md`; the file there already holds the upload key's
 fingerprint.
 
-iOS needs the matching piece when that build is made:
-`apple-app-site-association` at the same host plus the
-`com.apple.developer.associated-domains` entitlement
-(`applinks:under3415.github.io`).
+iOS takes the same route, and is set up: `https://under3415.github.io/.well-known/apple-app-site-association`
+sits beside `assetlinks.json` and names the app id
+`KJAN93F498.io.github.under3415.wikitreeviewer` for the `/wikitree-viewer/open/*`
+paths, while `ios/Runner/Runner.entitlements` carries
+`com.apple.developer.associated-domains` (`applinks:under3415.github.io`). A tapped
+share link therefore opens the app on iOS as well - no Safari step and no "Open in
+WikiTree Viewer?" question. The landing page is reached only when the app is not
+installed, and it now offers the App Store to iPhones instead of Google Play.
 
 Flutter has a deep-link handler of its own, and it is **switched off** on purpose:
 `flutter_deeplinking_enabled` is `false` in `AndroidManifest.xml` and

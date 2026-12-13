@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Open in WikiTree Viewer</title>
 <meta name="description" content="Open a family tree in WikiTree Viewer, an unofficial read-only viewer for family trees published on WikiTree.">
+<!-- Safari's own banner: a second way into the app for an iPhone that has not
+     fetched the Universal Link association yet. It appears only once the app is
+     on the App Store, and the id is the one App Store Connect shows under
+     App Information. -->
+<meta name="apple-itunes-app" content="app-id=6846545714">
 <!--
   Where a shared link lands when the app is not installed.
 
@@ -12,6 +17,12 @@
   (see lib/core/deep_links.dart). With App Links verified, Android hands that
   URL to the app and this page is never shown; without the app - or without
   verification - the browser loads it and this page explains what to do.
+
+  iOS gets there through the same host: apple-app-site-association sits beside
+  assetlinks.json in the under3415.github.io repository, and the app carries the
+  com.apple.developer.associated-domains entitlement (Runner.entitlements). So an
+  iPhone with the app installed skips this page too, with no "Open in ..."
+  question; the page remains the answer for everyone else.
 
   It has to keep living at exactly that path: the host and path are compiled
   into the app (DeepLink.webHost, DeepLink.webPath) and into the intent filter
@@ -87,6 +98,9 @@
 
   var PACKAGE = 'io.github.under3415.wikitreeviewer';
   var PLAY = 'https://play.google.com/store/apps/details?id=' + PACKAGE;
+  // The numeric id App Store Connect shows under App Information. The link only
+  // resolves once the app is released, so the page keeps working before that.
+  var APP_STORE = 'https://apps.apple.com/app/id6846545714';
 
   // The app speaks five languages; the page it lands on should too.
   var TEXT = {
@@ -97,7 +111,8 @@
       copy: 'Copy the code',
       copied: 'Code copied.',
       install: 'Get it on Google Play',
-      step1: 'If the app is already installed, Android usually opens it before this page appears.',
+      installIos: 'Get it on the App Store',
+      step1: 'If the app is already installed, the link usually opens it before this page appears.',
       step2: 'If nothing happened, tap “Open in the app”.',
       step3: 'Without the app: install it, then paste the code above into the box on the start screen.',
       none: 'This page opens a family tree in the WikiTree Viewer app, but the link did not carry a family code. Open the app and enter one there.',
@@ -110,7 +125,8 @@
       copy: 'Code kopieren',
       copied: 'Code kopiert.',
       install: 'Bei Google Play holen',
-      step1: 'Ist die App schon installiert, öffnet Android sie meist, bevor diese Seite erscheint.',
+      installIos: 'Im App Store laden',
+      step1: 'Ist die App schon installiert, öffnet der Link sie meist, bevor diese Seite erscheint.',
       step2: 'Passiert nichts, tippen Sie auf „In der App öffnen“.',
       step3: 'Ohne App: installieren Sie sie und fügen Sie den Code oben auf dem Startbildschirm ein.',
       none: 'Diese Seite öffnet einen Stammbaum in der App WikiTree Viewer, aber im Link war kein Familiencode. Starten Sie die App und geben Sie dort einen ein.',
@@ -123,7 +139,8 @@
       copy: 'Copiar el código',
       copied: 'Código copiado.',
       install: 'Consíguela en Google Play',
-      step1: 'Si la app ya está instalada, Android suele abrirla antes de que veas esta página.',
+      installIos: 'Consíguela en el App Store',
+      step1: 'Si la app ya está instalada, el enlace suele abrirla antes de que veas esta página.',
       step2: 'Si no pasa nada, toca «Abrir en la app».',
       step3: 'Sin la app: instálala y pega el código de arriba en la pantalla inicial.',
       none: 'Esta página abre un árbol en la app WikiTree Viewer, pero el enlace no traía ningún código familiar. Abre la app e introduce uno allí.',
@@ -136,7 +153,8 @@
       copy: 'Copiar o código',
       copied: 'Código copiado.',
       install: 'Obtenha no Google Play',
-      step1: 'Se o app já está instalado, o Android costuma abri-lo antes de você ver esta página.',
+      installIos: 'Obtenha na App Store',
+      step1: 'Se o app já está instalado, o link costuma abri-lo antes de você ver esta página.',
       step2: 'Se nada acontecer, toque em “Abrir no app”.',
       step3: 'Sem o app: instale-o e cole o código acima na tela inicial.',
       none: 'Esta página abre uma árvore no app WikiTree Viewer, mas o link não trazia nenhum código de família. Abra o app e digite um lá.',
@@ -149,7 +167,8 @@
       copy: 'Copier le code',
       copied: 'Code copié.',
       install: 'Obtenir sur Google Play',
-      step1: "Si l'application est déjà installée, Android l'ouvre généralement avant l'affichage de cette page.",
+      installIos: "Obtenir sur l'App Store",
+      step1: "Si l'application est déjà installée, le lien l'ouvre généralement avant l'affichage de cette page.",
       step2: "Si rien ne se passe, appuyez sur « Ouvrir dans l'application ».",
       step3: "Sans l'application : installez-la, puis collez le code ci-dessus dans l'écran d'accueil.",
       none: "Cette page ouvre un arbre dans l'application WikiTree Viewer, mais le lien ne contenait pas de code familial. Ouvrez l'application et saisissez-en un.",
@@ -209,6 +228,12 @@
     }
   }
 
+  // iPhones and iPads, including iPadOS, which reports itself as a Mac.
+  function isApple() {
+    return /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  }
+
   var code = keyFrom(window.location);
   var tag = language();
   var text = TEXT[tag];
@@ -218,6 +243,15 @@
     var value = text[node.getAttribute('data-i18n')];
     if (value) node.textContent = value;
   });
+
+  // The install button follows the phone in the reader's hand: Play for Android,
+  // the App Store for iOS. Everything else (a desktop browser following a shared
+  // link) keeps the Play page, which is where most installs come from.
+  if (isApple()) {
+    var install = document.getElementById('install');
+    install.href = APP_STORE;
+    install.textContent = text.installIos;
+  }
 
   var codeLine = document.getElementById('code');
   var openButton = document.getElementById('open');
