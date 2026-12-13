@@ -35,6 +35,10 @@ under `/wikitree-viewer/open/`.
    `/docs`. That publishes:
    * `https://under3415.github.io/wikitree-viewer/open/` - the page people see
      when the app is not installed (`docs/open/index.html`).
+   * `https://under3415.github.io/wikitree-viewer/install/` - where a shared
+     message sends somebody who does not have the app, showing both stores
+     (`docs/install/index.html`). It is outside the path prefix above, so it is
+     never claimed by the app.
 
 2. **`under3415/under3415.github.io` (new, public) - the verification file.**
    The repository name has to be exactly `under3415.github.io`, because that is
@@ -103,8 +107,8 @@ with a `docs/.nojekyll` beside it - no second repository. It also means changing
 * **App installed, not verified (or the tap happens inside an in-app WebView)** -
   the browser shows `docs/open/index.html`, which has an "Open in the app" button
   that uses an `intent://` URL, plus the family code to copy.
-* **App not installed** - the same page explains what it is and links to the Play
-  Store.
+* **App not installed** - the same page explains what it is, offers both stores,
+  and carries the family code to copy.
 
 The `wikitreeviewer://person/<id>` scheme still works and is still registered, but
 nothing shares it any more: most apps do not linkify custom schemes, so it was
@@ -171,6 +175,26 @@ screen to open through its launch environment instead.
 
 ### Without the app
 
-`docs/open/index.html` is still the answer, and now picks the right store: the App
-Store on iPhone and iPad, Google Play everywhere else. It also carries Safari's own
-`apple-itunes-app` banner, which appears once the app is released.
+A shared message ends in `https://under3415.github.io/wikitree-viewer/install/`,
+not in a store link: the message is written on the sender's phone and read on the
+reader's, so naming one store would be wrong half the time. `docs/install/index.html`
+offers both stores, puts the one matching the reader's device first, and never
+redirects on its own. It carries Safari's own `apple-itunes-app` banner, which
+appears once the app is released.
+
+`docs/open/index.html` is still the answer for a shared *link*, and now shows both
+stores too - matching one first, both always - instead of swapping a single button
+by platform.
+
+Both pages use the stores' own badges from `docs/badges/`, not text buttons:
+`app-store-{black,white}-{en,de,es,fr,pt}.svg` and `google-play-{en,de,es,fr,pt}.png`.
+They are the official artwork, unmodified and only scaled - Apple's file is
+119.66x40 with no padding, Google's is 646x250 around 564x168 of artwork, so its
+element is 60 px tall to give the same 40 px of visible badge. To refresh them:
+
+* Apple - `https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/{black|white}/{en-us,de-de,es-es,fr-fr,pt-br}`
+* Google - `https://play.google.com/intl/{en_us,de_de,es_es,fr_fr,pt_br}/badges/static/images/badges/{en,de,es,fr,pt}_badge_web_generic.png`
+
+Neither may be recoloured, cropped, stretched or retyped: both are trademarks with
+published guidelines, and the pages only choose which file to show for the
+reader's language and colour scheme.

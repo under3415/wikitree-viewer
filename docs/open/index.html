@@ -52,6 +52,15 @@
   a.primary { background: #2f7d32; color: #fff; }
   a.ghost, button.ghost { background: transparent; color: #2f7d32; }
   .status { min-height: 1.4rem; font-size: .9rem; color: #5a6b5a; margin: .25rem 0 0; }
+  /* Store badges: the stores' own artwork, unmodified, only scaled. Apple's file is
+     119.66x40 with no padding; Google's is 646x250 around 564x168 of artwork, so
+     its element is taller for the same 40px of visible badge. */
+  .badges { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem;
+            margin: 1.5rem 0 .75rem; }
+  .badges a { display: block; line-height: 0; }
+  .badges img { display: block; height: 40px; width: auto; }
+  .badges #play img { height: 60px; }
+  .hint { font-size: .9rem; color: #5a6b5a; margin: 0 0 1.5rem; }
   ol { padding-left: 1.15rem; color: #3d4a3c; }
   li { margin: .35rem 0; }
   footer { margin-top: 3rem; border-top: 1px solid #d8e2d4; padding-top: 1rem;
@@ -63,6 +72,7 @@
     .lede, ol { color: #c3ccc0; }
     .code { background: #232a21; border-color: #2c352a; }
     footer { border-color: #2c352a; }
+    .hint { color: #9aa89a; }
     a, a.ghost, button.ghost { color: #8fd694; }
     a.primary { background: #2f7d32; color: #fff; border-color: #2f7d32; }
   }
@@ -78,10 +88,25 @@
 <div class="actions">
   <a class="button primary" id="open" data-i18n="open" hidden>Open in the app</a>
   <button class="button ghost" id="copy" type="button" data-i18n="copy" hidden>Copy the code</button>
-  <a class="button ghost" id="install" data-i18n="install"
-     href="https://play.google.com/store/apps/details?id=io.github.under3415.wikitreeviewer">Get it on Google Play</a>
 </div>
 <p class="status" id="status" role="status" aria-live="polite"></p>
+
+<!-- Both stores, always, in their own artwork: this page cannot know which phone the
+     reader carries, so the device only decides the order, and the language and
+     colour scheme decide which file. The App Store link carries the numeric id App
+     Store Connect shows under App Information; it resolves once the app is released,
+     so the page keeps working before that. See docs/install/index.html. -->
+<div class="badges" id="stores">
+  <a id="play" href="https://play.google.com/store/apps/details?id=io.github.under3415.wikitreeviewer">
+    <img id="play-badge" src="../badges/google-play-en.png"
+         alt="Get it on Google Play" width="155" height="60">
+  </a>
+  <a id="appstore" href="https://apps.apple.com/app/id6846545714">
+    <img id="appstore-badge" src="../badges/app-store-black-en.svg"
+         alt="Download on the App Store" width="120" height="40">
+  </a>
+</div>
+<p class="hint" data-i18n="hint">WikiTree Viewer runs on Android and iOS.</p>
 
 <ol id="steps">
   <li data-i18n="step1">If the app is already installed, Android usually opens it before this page appears.</li>
@@ -98,9 +123,6 @@
 
   var PACKAGE = 'io.github.under3415.wikitreeviewer';
   var PLAY = 'https://play.google.com/store/apps/details?id=' + PACKAGE;
-  // The numeric id App Store Connect shows under App Information. The link only
-  // resolves once the app is released, so the page keeps working before that.
-  var APP_STORE = 'https://apps.apple.com/app/id6846545714';
 
   // The app speaks five languages; the page it lands on should too.
   var TEXT = {
@@ -111,7 +133,8 @@
       copy: 'Copy the code',
       copied: 'Code copied.',
       install: 'Get it on Google Play',
-      installIos: 'Get it on the App Store',
+      installIos: 'Download on the App Store',
+      hint: 'WikiTree Viewer runs on Android and iOS.',
       step1: 'If the app is already installed, the link usually opens it before this page appears.',
       step2: 'If nothing happened, tap “Open in the app”.',
       step3: 'Without the app: install it, then paste the code above into the box on the start screen.',
@@ -125,7 +148,8 @@
       copy: 'Code kopieren',
       copied: 'Code kopiert.',
       install: 'Bei Google Play holen',
-      installIos: 'Im App Store laden',
+      installIos: 'Laden im App Store',
+      hint: 'WikiTree Viewer läuft auf Android und iOS.',
       step1: 'Ist die App schon installiert, öffnet der Link sie meist, bevor diese Seite erscheint.',
       step2: 'Passiert nichts, tippen Sie auf „In der App öffnen“.',
       step3: 'Ohne App: installieren Sie sie und fügen Sie den Code oben auf dem Startbildschirm ein.',
@@ -139,7 +163,8 @@
       copy: 'Copiar el código',
       copied: 'Código copiado.',
       install: 'Consíguela en Google Play',
-      installIos: 'Consíguela en el App Store',
+      installIos: 'Descárgala en el App Store',
+      hint: 'WikiTree Viewer funciona en Android y iOS.',
       step1: 'Si la app ya está instalada, el enlace suele abrirla antes de que veas esta página.',
       step2: 'Si no pasa nada, toca «Abrir en la app».',
       step3: 'Sin la app: instálala y pega el código de arriba en la pantalla inicial.',
@@ -153,7 +178,8 @@
       copy: 'Copiar o código',
       copied: 'Código copiado.',
       install: 'Obtenha no Google Play',
-      installIos: 'Obtenha na App Store',
+      installIos: 'Baixe na App Store',
+      hint: 'O WikiTree Viewer funciona no Android e no iOS.',
       step1: 'Se o app já está instalado, o link costuma abri-lo antes de você ver esta página.',
       step2: 'Se nada acontecer, toque em “Abrir no app”.',
       step3: 'Sem o app: instale-o e cole o código acima na tela inicial.',
@@ -167,7 +193,8 @@
       copy: 'Copier le code',
       copied: 'Code copié.',
       install: 'Obtenir sur Google Play',
-      installIos: "Obtenir sur l'App Store",
+      installIos: "Télécharger dans l'App Store",
+      hint: 'WikiTree Viewer fonctionne sur Android et iOS.',
       step1: "Si l'application est déjà installée, le lien l'ouvre généralement avant l'affichage de cette page.",
       step2: "Si rien ne se passe, appuyez sur « Ouvrir dans l'application ».",
       step3: "Sans l'application : installez-la, puis collez le code ci-dessus dans l'écran d'accueil.",
@@ -244,13 +271,38 @@
     if (value) node.textContent = value;
   });
 
-  // The install button follows the phone in the reader's hand: Play for Android,
-  // the App Store for iOS. Everything else (a desktop browser following a shared
-  // link) keeps the Play page, which is where most installs come from.
+  // The badge for the reader's language, and Apple's white artwork on a dark page:
+  // the black badge on a dark background all but disappears. Both files are the
+  // stores' own; only which one is shown is decided here.
+  var playBadge = document.getElementById('play-badge');
+  var appleBadge = document.getElementById('appstore-badge');
+  playBadge.src = '../badges/google-play-' + tag + '.png';
+  playBadge.alt = text.install;
+  appleBadge.alt = text.installIos;
+
+  var dark = window.matchMedia
+    ? window.matchMedia('(prefers-color-scheme: dark)')
+    : null;
+
+  function paintAppleBadge() {
+    appleBadge.src = '../badges/app-store-' +
+      (dark && dark.matches ? 'white' : 'black') + '-' + tag + '.svg';
+  }
+  paintAppleBadge();
+  if (dark) {
+    if (dark.addEventListener) dark.addEventListener('change', paintAppleBadge);
+    else if (dark.addListener) dark.addListener(paintAppleBadge);
+  }
+
+  // Both stores are on the page whatever the reader carries, so a link followed on
+  // a desktop, or on a phone that is neither, still leads somewhere. The device
+  // only decides the order: the App Store first on an iPhone or iPad, Play first
+  // everywhere else, which is where most installs come from.
   if (isApple()) {
-    var install = document.getElementById('install');
-    install.href = APP_STORE;
-    install.textContent = text.installIos;
+    document.getElementById('stores').insertBefore(
+      document.getElementById('appstore'),
+      document.getElementById('play')
+    );
   }
 
   var codeLine = document.getElementById('code');

@@ -18,8 +18,8 @@ allprojects {
 // It also wins over whatever the plugins ship, including a newer default: if a
 // future firebase_core expects a higher BOM, bump this line with it or the
 // plugins are held back. The Crashlytics Gradle plugin in settings.gradle.kts
-// must stay compatible with the Crashlytics SDK from this BOM (21.1.0 here).
-extra.set("FlutterFire", mapOf("FirebaseSDKVersion" to "35.2.0"))
+// must stay compatible with the Crashlytics SDK from this BOM (21.1.1 here).
+extra.set("FlutterFire", mapOf("FirebaseSDKVersion" to "35.3.0"))
 
 val newBuildDir: Directory =
     rootProject.layout.buildDirectory

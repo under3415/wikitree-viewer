@@ -163,7 +163,7 @@ class StoreReviewLauncher implements ReviewLauncher {
   Future<void> _openWebListing() async {
     try {
       await launchUrl(
-        Uri.parse(AppInfo.installUrl),
+        Uri.parse(AppInfo.storeUrl),
         mode: LaunchMode.externalApplication,
       );
     } catch (error, stack) {

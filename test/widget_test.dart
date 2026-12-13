@@ -1278,10 +1278,13 @@ void main() {
       copied,
       contains("View Albert Einstein's (1879–1955) family tree in"),
     );
-    // One https link, because that is the only kind the places people paste
-    // into turn into something tappable.
+    // One https link opens the tree and one page offers both stores, because the
+    // reader's phone is not this one. Only https links, because that is the only
+    // kind the places people paste into turn into something tappable.
     expect(copied, contains(DeepLink.forKey('Einstein-1')));
-    expect(copied, contains(AppInfo.installUrl));
+    expect(copied, contains(AppInfo.installPageUrl));
+    expect(copied, isNot(contains('play.google.com')));
+    expect(copied, isNot(contains('apps.apple.com')));
     expect(copied, isNot(contains('www.wikitree.com/wiki')));
     expect(copied, isNot(contains('wikitreeviewer://')));
     expect(find.textContaining('Link copied'), findsOneWidget);

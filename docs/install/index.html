@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Get WikiTree Viewer</title>
+<meta name="description" content="Get WikiTree Viewer, an unofficial read-only viewer for family trees published on WikiTree. Available for Android and iOS.">
+<meta name="apple-itunes-app" content="app-id=6846545714">
+<!--
+  Where the app's shared message sends somebody who does not have it yet.
+
+  The message (lib/core/sharing.dart) ends in this address rather than in a store
+  link, because it is written on the sender's phone and read on the reader's: a
+  share made on Android may be opened on an iPhone. So the page offers both
+  stores - always both - and lets the device in the reader's hand decide only the
+  order. Nothing redirects on its own: a page that yanks somebody into a store
+  before they have chosen is how they end up on the wrong one.
+
+  The address is AppInfo.installPageUrl. It sits outside the paths the app claims
+  (Android App Links covers /wikitree-viewer/open/, and so does the
+  apple-app-site-association), so this page never opens the app by accident.
+-->
+<style>
+  :root { color-scheme: light dark; }
+  body {
+    margin: 0 auto; max-width: 34rem; padding: 2rem 1.25rem 4rem;
+    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: #1b1b1b; background: #fbfdf8;
+  }
+  h1 { font-size: 1.5rem; margin: 0 0 .75rem; }
+  .lede { color: #3d4a3c; margin: 0 0 1.5rem; }
+  /* Store badges. Both are the stores' own artwork, unmodified, only scaled:
+     Apple's file is 119.66x40 with no padding, Google's is 646x250 of which the
+     artwork is only 564x168, so its element is taller (60px) for the same 40px of
+     visible badge. The black Apple badge is for a light page and the white one for
+     a dark page - the only two variants Apple publishes. */
+  .badges { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem;
+            margin: 1.25rem 0 1rem; }
+  .badges a { display: block; line-height: 0; }
+  .badges img { display: block; height: 40px; width: auto; }
+  .badges #play img { height: 60px; }
+  .hint { font-size: .9rem; color: #5a6b5a; margin: 0 0 1rem; }
+  footer { margin-top: 3rem; border-top: 1px solid #d8e2d4; padding-top: 1rem;
+           color: #5a6b5a; font-size: .9rem; }
+  a { color: #2f7d32; }
+  @media (prefers-color-scheme: dark) {
+    body { color: #e6ece4; background: #131712; }
+    .lede { color: #c3ccc0; }
+    a { color: #8fd694; }
+    .hint, footer { color: #9aa89a; }
+    footer { border-color: #2c352a; }
+  }
+</style>
+</head>
+<body>
+
+<h1 data-i18n="title">Get WikiTree Viewer</h1>
+<p class="lede" data-i18n="lede">An unofficial, read-only viewer for family trees published on WikiTree.</p>
+
+<!-- Both stores, always, and in their own artwork. The device only decides the
+     order, and the language and colour scheme decide which file: ../badges holds
+     the badge for each of the five languages, black and white for Apple. The
+     App Store link carries the numeric id App Store Connect shows under App
+     Information; it resolves once the app is released. -->
+<div class="badges" id="stores">
+  <a id="play" href="https://play.google.com/store/apps/details?id=io.github.under3415.wikitreeviewer">
+    <img id="play-badge" src="../badges/google-play-en.png"
+         alt="Get it on Google Play" width="155" height="60">
+  </a>
+  <a id="appstore" href="https://apps.apple.com/app/id6846545714">
+    <img id="appstore-badge" src="../badges/app-store-black-en.svg"
+         alt="Download on the App Store" width="120" height="40">
+  </a>
+</div>
+
+<p class="hint" data-i18n="hint">WikiTree Viewer runs on Android and iOS.</p>
+<p class="hint" data-i18n="have">Already installed? Open the app and enter the family code you were sent.</p>
+
+<footer data-i18n="footer">Unofficial viewer. Family data comes from WikiTree.com.</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  // The app speaks five languages; the page it lands on should too. The English
+  // wording here is also what the markup carries, so a browser without
+  // JavaScript still reads a sensible page.
+  var TEXT = {
+    en: {
+      title: 'Get WikiTree Viewer',
+      lede: 'An unofficial, read-only viewer for family trees published on WikiTree.',
+      play: 'Get it on Google Play',
+      ios: 'Download on the App Store',
+      hint: 'WikiTree Viewer runs on Android and iOS.',
+      have: 'Already installed? Open the app and enter the family code you were sent.',
+      footer: 'Unofficial viewer. Family data comes from WikiTree.com.'
+    },
+    de: {
+      title: 'WikiTree Viewer holen',
+      lede: 'Ein inoffizieller Betrachter zum Lesen von Stammbäumen, die auf WikiTree veröffentlicht sind.',
+      play: 'Bei Google Play holen',
+      ios: 'Laden im App Store',
+      hint: 'WikiTree Viewer läuft auf Android und iOS.',
+      have: 'Schon installiert? Öffnen Sie die App und geben Sie den Familiencode ein, den Sie erhalten haben.',
+      footer: 'Inoffizieller Betrachter. Die Familiendaten stammen von WikiTree.com.'
+    },
+    es: {
+      title: 'Consigue WikiTree Viewer',
+      lede: 'Un visor no oficial, solo de lectura, para árboles familiares publicados en WikiTree.',
+      play: 'Consíguela en Google Play',
+      ios: 'Descárgala en el App Store',
+      hint: 'WikiTree Viewer funciona en Android y iOS.',
+      have: '¿Ya la tienes? Abre la app e introduce el código familiar que te enviaron.',
+      footer: 'Visor no oficial. Los datos familiares provienen de WikiTree.com.'
+    },
+    pt: {
+      title: 'Obtenha o WikiTree Viewer',
+      lede: 'Um visualizador não oficial, somente leitura, para árvores genealógicas publicadas no WikiTree.',
+      play: 'Obtenha no Google Play',
+      ios: 'Baixe na App Store',
+      hint: 'O WikiTree Viewer funciona no Android e no iOS.',
+      have: 'Já instalou? Abra o app e digite o código de família que você recebeu.',
+      footer: 'Visualizador não oficial. Os dados de família vêm do WikiTree.com.'
+    },
+    fr: {
+      title: 'Obtenir WikiTree Viewer',
+      lede: 'Une visionneuse non officielle, en lecture seule, pour les arbres généalogiques publiés sur WikiTree.',
+      play: 'Obtenir sur Google Play',
+      ios: "Télécharger dans l'App Store",
+      hint: 'WikiTree Viewer fonctionne sur Android et iOS.',
+      have: "Déjà installée ? Ouvrez l'application et saisissez le code familial que vous avez reçu.",
+      footer: 'Visionneuse non officielle. Les données familiales viennent de WikiTree.com.'
+    }
+  };
+
+  function language() {
+    var wanted = navigator.languages && navigator.languages.length
+      ? navigator.languages
+      : [navigator.language || 'en'];
+    for (var i = 0; i < wanted.length; i++) {
+      var tag = String(wanted[i]).toLowerCase().split('-')[0];
+      if (TEXT[tag]) return tag;
+    }
+    return 'en';
+  }
+
+  // iPhones and iPads, including iPadOS, which reports itself as a Mac.
+  function isApple() {
+    return /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  }
+
+  var tag = language();
+  var text = TEXT[tag];
+
+  document.documentElement.lang = tag;
+  Array.prototype.forEach.call(document.querySelectorAll('[data-i18n]'), function (node) {
+    var value = text[node.getAttribute('data-i18n')];
+    if (value) node.textContent = value;
+  });
+
+  // The badge for the reader's language, and Apple's white artwork on a dark page:
+  // the black badge on a dark background all but disappears. Nothing is redrawn -
+  // both files are the stores' own, and only which one is shown is decided here.
+  var playBadge = document.getElementById('play-badge');
+  var appleBadge = document.getElementById('appstore-badge');
+  playBadge.src = '../badges/google-play-' + tag + '.png';
+  playBadge.alt = text.play;
+  appleBadge.alt = text.ios;
+
+  var dark = window.matchMedia
+    ? window.matchMedia('(prefers-color-scheme: dark)')
+    : null;
+
+  function paintAppleBadge() {
+    appleBadge.src = '../badges/app-store-' +
+      (dark && dark.matches ? 'white' : 'black') + '-' + tag + '.svg';
+  }
+  paintAppleBadge();
+  if (dark) {
+    if (dark.addEventListener) dark.addEventListener('change', paintAppleBadge);
+    else if (dark.addListener) dark.addListener(paintAppleBadge);
+  }
+
+  // Both stores stay on the page whatever the device, so the reader chooses. An
+  // iPhone or iPad sees the App Store first; an Android phone keeps Play, which the
+  // markup already has; a desktop keeps Play first, because most installs come from
+  // there, and still sees both.
+  if (isApple()) {
+    document.getElementById('stores').insertBefore(
+      document.getElementById('appstore'),
+      document.getElementById('play')
+    );
+  }
+})();
+</script>
+</body>
+</html>

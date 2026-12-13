@@ -149,7 +149,7 @@ void main() {
       text = englishText(l10n);
     });
 
-    test('carries the app link and the store page, and only one URL', () {
+    test('carries the app link and somewhere to get the app', () {
       final message = shareMessage(_albert, l10n: l10n, text: text);
 
       expect(
@@ -159,29 +159,48 @@ void main() {
           '${AppInfo.displayName}: ${DeepLink.forKey('Einstein-1')}',
         ),
       );
-      expect(message, contains(AppInfo.installUrl));
-      // The WikiTree profile URL used to sit on its own line. Two links in one
-      // message left the reader guessing which one to tap.
+      expect(message, contains(AppInfo.installPageUrl));
+      // The WikiTree profile URL used to sit on its own line, and then so did the
+      // store page. One link opens the tree; one page offers both stores.
       expect(message, isNot(contains('wikitree.com/wiki')));
       expect(message, isNot(contains('wikitreeviewer://')));
     });
 
-    test('sends an iPhone to the App Store and everyone else to Play', () {
-      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    test('names no store, whatever the platform the share was made on', () {
+      // The message is written on the sender's phone and read on the reader's, so
+      // a store picked from here is wrong half the time: this used to send an
+      // iPhone to the App Store and everybody else to Play.
       addTearDown(() => debugDefaultTargetPlatformOverride = null);
 
-      final message = shareMessage(_albert, l10n: l10n, text: text);
+      for (final platform in <TargetPlatform>[
+        TargetPlatform.android,
+        TargetPlatform.iOS,
+        TargetPlatform.linux,
+      ]) {
+        debugDefaultTargetPlatformOverride = platform;
 
-      expect(message, contains(AppInfo.appStoreUrl));
-      expect(message, isNot(contains('play.google.com')));
+        final message = shareMessage(_albert, l10n: l10n, text: text);
+
+        expect(message, contains(AppInfo.installPageUrl), reason: '$platform');
+        expect(
+          message,
+          isNot(contains('play.google.com')),
+          reason: '$platform',
+        );
+        expect(
+          message,
+          isNot(contains('apps.apple.com')),
+          reason: '$platform',
+        );
+      }
     });
 
-    test('puts the link and the store page on their own lines', () {
+    test('puts the link and the install page on their own lines', () {
       final lines = shareMessage(_albert, l10n: l10n, text: text).split('\n');
 
       expect(lines, hasLength(3));
       expect(lines.first, endsWith(DeepLink.forKey('Einstein-1')));
-      expect(lines.last, endsWith(AppInfo.installUrl));
+      expect(lines.last, endsWith(AppInfo.installPageUrl));
     });
 
     test('leaves the dates out when they are unknown', () {

@@ -197,13 +197,19 @@ The share button offers two things, because they suit different people:
 * **Copy the link** - the same text on the clipboard.
 
 The shared text carries the person's name and dates, one https link that opens
-the tree in the app, and the store page for whoever does not have the app yet:
+the tree in the app, and one link for whoever does not have the app yet:
 
 ```
 View Albert Einstein's (1879–1955) family tree in WikiTree Viewer: https://under3415.github.io/wikitree-viewer/open/?id=Einstein-1
 
-Don't have WikiTree Viewer? Get it here: https://play.google.com/store/apps/…
+Don't have WikiTree Viewer? Get it here: https://under3415.github.io/wikitree-viewer/install/
 ```
+
+That second link is the install page and not a store page, because the message is
+written on one phone and read on another: `docs/install/index.html` offers both
+stores, puts the one matching the reader's device first, and never redirects on its
+own. The app still knows its own store - `AppInfo.storeUrl`, which the review
+prompt falls back to - but a shared message cannot know the reader's.
 
 The link is deliberately `https://` rather than `wikitreeviewer://`: Viber,
 OneNote, mail clients and forums only turn http(s) URLs into something tappable,

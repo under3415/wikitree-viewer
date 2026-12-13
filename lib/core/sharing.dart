@@ -7,12 +7,17 @@ import 'deep_links.dart';
 /// The message behind the share button.
 ///
 /// It carries three things deliberately: whose tree it is, a link that reopens
-/// this app, and somewhere to get the app when it is not installed.
+/// this app, and somewhere to get the app for a reader who does not have it.
 ///
-/// The link is the only URL in the message and it sits directly after the
-/// sentence that introduces it, because chat apps and note apps turn https
-/// links into something tappable and nothing else: a `wikitreeviewer://` link
-/// pasted into Viber or OneNote stays dead text. See [DeepLink.forKey].
+/// Both URLs are https and sit directly after the sentence that introduces them,
+/// because chat apps and note apps turn https links into something tappable and
+/// nothing else: a `wikitreeviewer://` link pasted into Viber or OneNote stays
+/// dead text. See [DeepLink.forKey].
+///
+/// The second link is the install page and not a store page, because this message
+/// is written on the sender's phone and read on the reader's: a share made on
+/// Android may be opened on an iPhone. The page offers both stores and puts the
+/// one matching the reader first. See `AppInfo.installPageUrl`.
 String shareMessage(
   Person person, {
   required AppLocalizations l10n,
@@ -33,6 +38,6 @@ String shareMessage(
   return <String>[
     title,
     '',
-    l10n.shareInstall(AppInfo.displayName, AppInfo.installUrl),
+    l10n.shareInstall(AppInfo.displayName, AppInfo.installPageUrl),
   ].join('\n');
 }

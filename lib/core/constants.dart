@@ -172,16 +172,24 @@ abstract final class AppInfo {
   /// android/app/src/main/AndroidManifest.xml and ios/Runner/Info.plist.
   static const String deepLinkScheme = 'wikitreeviewer';
 
-  /// Where the app can be installed, used in shared messages so somebody who
-  /// does not have it yet has somewhere to go.
+  /// The store page for *this* device, for a button a reader taps while already
+  /// holding the app: the review prompt's fallback to the web listing, mostly.
   ///
-  /// The store follows the device the message was written on: a share from an
-  /// iPhone should not send its reader to Google Play. The App Store link only
-  /// resolves once the app is released, which is also why the landing page
-  /// (`docs/open/index.html`) carries it: that is where a reader without the app
-  /// actually lands.
-  static String get installUrl =>
+  /// Never reach for it in a shared message. That message is written on one
+  /// phone and read on another, so naming this device's store is wrong half the
+  /// time - use [installPageUrl], which offers both.
+  static String get storeUrl =>
       defaultTargetPlatform == TargetPlatform.iOS ? appStoreUrl : playUrl;
+
+  /// Where a shared message sends somebody who does not have the app yet.
+  ///
+  /// One URL rather than two store links: the reader's device is unknown, so the
+  /// page shows both stores, puts the one matching the reader first, and never
+  /// redirects on its own. It is published from `docs/install/index.html` and
+  /// sits outside the paths the app claims (`/wikitree-viewer/open/`), so it is
+  /// always a web page.
+  static const String installPageUrl =
+      'https://under3415.github.io/wikitree-viewer/install/';
 
   /// The App Store page. The number is the one App Store Connect shows under
   /// *App Information*.
