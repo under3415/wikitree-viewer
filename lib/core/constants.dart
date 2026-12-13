@@ -1,3 +1,6 @@
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform;
+
 /// Static configuration for the app.
 ///
 /// There are no secrets in this file. The WikiTree API is keyless and the
@@ -171,7 +174,21 @@ abstract final class AppInfo {
 
   /// Where the app can be installed, used in shared messages so somebody who
   /// does not have it yet has somewhere to go.
-  static const String installUrl =
+  ///
+  /// The store follows the device the message was written on: a share from an
+  /// iPhone should not send its reader to Google Play. The App Store link only
+  /// resolves once the app is released, which is also why the landing page
+  /// (`docs/open/index.html`) carries it: that is where a reader without the app
+  /// actually lands.
+  static String get installUrl =>
+      defaultTargetPlatform == TargetPlatform.iOS ? appStoreUrl : playUrl;
+
+  /// The App Store page. The number is the one App Store Connect shows under
+  /// *App Information*.
+  static const String appStoreUrl = 'https://apps.apple.com/app/id6846545714';
+
+  /// The Play Store page.
+  static const String playUrl =
       'https://play.google.com/store/apps/details'
       '?id=io.github.under3415.wikitreeviewer';
 }

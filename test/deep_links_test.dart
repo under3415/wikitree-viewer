@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, debugDefaultTargetPlatformOverride;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wikitree_viewer/core/constants.dart';
 import 'package:wikitree_viewer/core/deep_links.dart';
@@ -162,6 +164,16 @@ void main() {
       // message left the reader guessing which one to tap.
       expect(message, isNot(contains('wikitree.com/wiki')));
       expect(message, isNot(contains('wikitreeviewer://')));
+    });
+
+    test('sends an iPhone to the App Store and everyone else to Play', () {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+
+      final message = shareMessage(_albert, l10n: l10n, text: text);
+
+      expect(message, contains(AppInfo.appStoreUrl));
+      expect(message, isNot(contains('play.google.com')));
     });
 
     test('puts the link and the store page on their own lines', () {
