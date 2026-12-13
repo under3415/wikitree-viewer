@@ -4,19 +4,25 @@ name: iOS screenshots
 # a macOS runner: no Mac, no device, and no signing - a simulator build needs no
 # certificate and no provisioning profile, so this workflow has no secrets at all.
 #
-# Apple wants a 6.9" iPhone set (1320x2868) and, because TARGETED_DEVICE_FAMILY is
-# "1,2", a 13" iPad set as well. Both are shot here; the PNGs land in the run's
-# artifacts.
+# The simulator cannot be tapped from CI, and `simctl openurl` makes iOS raise its
+# own "Open in WikiTree Viewer?" confirmation over the screen being photographed.
+# So each shot is a fresh launch with WIKITREE_SHOT in the launch environment,
+# which the app reads in lib/core/screenshot_launch.dart. No URL, no dialog, and
+# the same four screens every run.
 
 on:
   workflow_dispatch:
     inputs:
-      wiki-id:
-        description: 'WikiTree ID the tree screenshots should show.'
+      tree-one:
+        description: 'First family tree screenshot.'
         required: true
-        default: 'Einstein-1'
+        default: 'Windsor-1'
+      tree-two:
+        description: 'Second family tree screenshot.'
+        required: true
+        default: 'Kennedy-96'
       hold:
-        description: 'Seconds to wait after the deep link, before the tree is shot.'
+        description: 'Seconds to wait after each launch, before the shot.'
         required: false
         default: '12'
 
@@ -49,7 +55,8 @@ jobs:
 
       - name: Boot a simulator per device and take the shots
         env:
-          WIKI_ID: ${{ inputs.wiki-id }}
+          TREE_ONE: ${{ inputs.tree-one }}
+          TREE_TWO: ${{ inputs.tree-two }}
           HOLD: ${{ inputs.hold }}
         run: |
           set -euo pipefail
@@ -75,15 +82,24 @@ jobs:
               --time '9:41' --batteryState charged --batteryLevel 100 \
               --wifiBars 3 --cellularBars 4 || echo "::warning::status bar not overridden"
             xcrun simctl install "$udid" "$app"
-            xcrun simctl launch "$udid" "$BUNDLE_ID"
-            # Startup waits on Firebase for up to 5 s before giving up, so this
-            # also covers the first paint.
-            sleep 12
-            xcrun simctl io "$udid" screenshot "$out/1-lookup.png"
-            # The app's own deep link; see lib/core/deep_links.dart.
-            xcrun simctl openurl "$udid" "wikitreeviewer://person/$WIKI_ID"
-            sleep "$HOLD"
-            xcrun simctl io "$udid" screenshot "$out/2-tree.png"
+
+            # A fresh launch per screen. SIMCTL_CHILD_ is how simctl hands a
+            # variable to the app process.
+            shot() {
+              file=$1
+              target=$2
+              xcrun simctl terminate "$udid" "$BUNDLE_ID" >/dev/null 2>&1 || true
+              SIMCTL_CHILD_WIKITREE_SHOT="$target" xcrun simctl launch "$udid" "$BUNDLE_ID" >/dev/null
+              sleep "$HOLD"
+              xcrun simctl io "$udid" screenshot "$out/$file.png"
+              echo "  $out/$file.png"
+            }
+
+            shot 1-lookup 'lookup'
+            shot 2-tree "$TREE_ONE"
+            shot 3-search 'search'
+            shot 4-tree-second "$TREE_TWO"
+
             xcrun simctl shutdown "$udid" || true
             xcrun simctl delete "$udid" || true
           }

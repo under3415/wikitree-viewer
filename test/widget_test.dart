@@ -14,6 +14,7 @@ import 'package:wikitree_viewer/data/review_prompt.dart';
 import 'package:wikitree_viewer/data/wikitree_api.dart';
 import 'package:wikitree_viewer/data/wikitree_repository.dart';
 import 'package:wikitree_viewer/ui/screens/person_summary_screen.dart';
+import 'package:wikitree_viewer/ui/screens/search_screen.dart';
 import 'package:wikitree_viewer/ui/tree/tree_view.dart';
 
 import 'helpers/no_search.dart';
@@ -646,10 +647,12 @@ class _Prefs implements AppPreferences {
   Future<void> markReviewPromptDone() async => reviewDone = true;
 }
 
-Widget _app({_Prefs? preferences}) => WikiTreeViewerApp(
-  repository: WikiTreeRepository(api: _EmptyApi()),
-  preferences: preferences ?? _Prefs(),
-);
+Widget _app({_Prefs? preferences, bool startWithSearch = false}) =>
+    WikiTreeViewerApp(
+      repository: WikiTreeRepository(api: _EmptyApi()),
+      preferences: preferences ?? _Prefs(),
+      startWithSearch: startWithSearch,
+    );
 
 /// The store, counted instead of called.
 class _Launcher implements ReviewLauncher {
@@ -1763,5 +1766,16 @@ void main() {
 
     expect(find.text('Eine kleine Bitte?'), findsNothing);
     expect(preferences.reviewAfter, _reviewDay.add(AppInfo.reviewRepeat));
+  });
+
+  group('screenshot launch', () {
+    testWidgets('the flag opens the name search over the first screen', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_app(startWithSearch: true));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SearchScreen), findsOneWidget);
+    });
   });
 }

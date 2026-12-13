@@ -145,6 +145,12 @@ class DeepLinkSource {
   /// WikiTree IDs arriving from outside the app.
   Stream<String> get keys => _inbox.keys;
 
+  /// Feeds a code in as if a link had carried it.
+  ///
+  /// Used by [ScreenshotLaunch] so a screenshot run can open a tree without
+  /// handing iOS a URL, which would raise the system's "Open in ..." prompt.
+  void addKey(String key) => _inbox.add(key);
+
   /// Reads the link the app was started with, then keeps watching.
   Future<void> start() async {
     _subscription ??= _links.uriLinkStream.listen(

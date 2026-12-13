@@ -19,6 +19,7 @@ class WikiTreeViewerApp extends StatelessWidget {
     required this.preferences,
     this.links,
     this.reviewPrompter,
+    this.startWithSearch = false,
   });
 
   final WikiTreeRepository repository;
@@ -29,6 +30,10 @@ class WikiTreeViewerApp extends StatelessWidget {
 
   /// WikiTree IDs coming from links that opened the app.
   final Stream<String>? links;
+
+  /// Opens the name search on top of the first screen at start-up. Only ever
+  /// true for a screenshot run - see `core/screenshot_launch.dart`.
+  final bool startWithSearch;
 
   /// Asks for a store review when one is due. Null when the app is built without
   /// a store to rate - the widget tests, and any build that has no launcher.
@@ -56,6 +61,7 @@ class WikiTreeViewerApp extends StatelessWidget {
       repository: repository,
       preferences: preferences,
       links: links,
+      startWithSearch: startWithSearch,
     );
     final prompter = reviewPrompter;
 

@@ -23,6 +23,7 @@ class LookupScreen extends StatefulWidget {
     required this.repository,
     required this.preferences,
     this.links,
+    this.startWithSearch = false,
   });
 
   final WikiTreeRepository repository;
@@ -33,6 +34,10 @@ class LookupScreen extends StatefulWidget {
   /// WikiTree IDs arriving from outside the app, e.g. somebody shared a family
   /// link. Each one is opened as soon as it arrives.
   final Stream<String>? links;
+
+  /// Opens the name search as soon as this screen is on screen. Only ever true
+  /// for a screenshot run - see `core/screenshot_launch.dart`.
+  final bool startWithSearch;
 
   @override
   State<LookupScreen> createState() => _LookupScreenState();
@@ -62,6 +67,13 @@ class _LookupScreenState extends State<LookupScreen> {
     _inputFocus.addListener(_handleInputFocusChange);
     unawaited(_restoreLastCode());
     unawaited(_loadRecentCodes());
+    if (widget.startWithSearch) {
+      // After the first frame: Navigator.of needs a built context, and pushing
+      // during initState would do it before this screen is on screen.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _openSearch();
+      });
+    }
   }
 
   void _handleInputFocusChange() {

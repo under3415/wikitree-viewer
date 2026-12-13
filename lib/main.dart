@@ -4,6 +4,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'app.dart';
 import 'core/crash_reporter.dart';
 import 'core/deep_links.dart';
+import 'core/screenshot_launch.dart';
 import 'data/preferences.dart';
 import 'data/review_prompt.dart';
 import 'data/wikitree_api.dart';
@@ -29,10 +30,23 @@ Future<void> main() async {
   // stored.
   final preferences = DevicePreferences();
 
+  // A build shot for the App Store is launched straight into the screen the
+  // screenshot workflow asked for; for every ordinary run this is null and
+  // nothing below happens. See lib/core/screenshot_launch.dart.
+  final shot = ScreenshotLaunch.fromEnvironment();
+  if (shot != null) {
+    // The first-run hints belong to a first run, not to a photograph of a tree.
+    await preferences.markTreeTipsSeen();
+    final family = shot.family;
+    // The same path a shared link takes, so the tree opens exactly as it would.
+    if (family != null) links.addKey(family);
+  }
+
   runApp(
     WikiTreeViewerApp(
       repository: WikiTreeRepository(api: HttpWikiTreeApi()),
       preferences: preferences,
+      startWithSearch: shot?.search ?? false,
       // The store's own review sheet, offered a few days in - never during the
       // first look at a tree. See lib/data/review_prompt.dart.
       reviewPrompter: ReviewPrompter(
