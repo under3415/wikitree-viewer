@@ -22,9 +22,12 @@ jobs:
         with:
           # Pinned rather than "latest": a Flutter upgrade should be a commit
           # that also runs here, not a surprise in a pull request. This must be
-          # the same major.minor.patch the release is built with, and it must
-          # ship a Dart SDK that satisfies `environment: sdk` in pubspec.yaml.
-          flutter-version: '3.50.0'
+          # the same major.minor.patch the release is built with - 3.50.3 is what
+          # tool/build.ps1 runs - and it must ship a Dart SDK that satisfies
+          # `environment: sdk` in pubspec.yaml. `dart format` ships inside the
+          # SDK, so even a patch difference between this runner and the machine
+          # that wrote the code can turn into a formatting failure here.
+          flutter-version: '3.50.3'
           channel: stable
           cache: true
 
@@ -34,7 +37,11 @@ jobs:
       # `flutter gen-l10n` writes lib/l10n/app_localizations*.dart, and those are
       # committed, so formatting is part of the gate rather than an afterthought.
       - name: Check formatting
-        run: dart format --output=none --set-exit-if-changed lib test tool
+        # --show=changed names the files it would reformat, so a failure says
+        # which one to fix rather than only "1 changed".
+        run: >-
+          dart format --output=none --show=changed --set-exit-if-changed
+          lib test tool
 
       - name: Analyse
         run: flutter analyze

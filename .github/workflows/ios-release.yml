@@ -32,8 +32,9 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # Same SDK as CI and the Android release; see .github/workflows/ci.yml.
-  FLUTTER_VERSION: '3.50.0'
+  # Same SDK as CI and the Android release; see .github/workflows/ci.yml. Keep the
+  # three in step: the IPA is built by exactly the SDK the app was tested with.
+  FLUTTER_VERSION: '3.50.3'
 
 jobs:
   ipa:
