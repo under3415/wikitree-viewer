@@ -458,8 +458,10 @@ WikiTree Viewer is a reading companion for WikiTree, not a copy of it: the tree 
 Three things Apple checks that have no Play equivalent, beyond the text above: the
 **App Privacy** questionnaire (Diagnostics → Crash Data, not linked, not tracking),
 **export compliance** (`ITSAppUsesNonExemptEncryption` is already `false` in
-`ios/Runner/Info.plist`), and screenshots at the 6.9" iPhone and 13" iPad sizes -
-see *docs/ios-release.md*.
+`ios/Runner/Info.plist`), and screenshots at the sizes App Store Connect accepts
+today - 1206x2622 or 1179x2556 on iPhone, 2064x2752 on the 13" iPad - which
+`.github/workflows/ios-screenshots.yml` takes in the simulator. See
+*docs/ios-release.md*.
 
 ---
 

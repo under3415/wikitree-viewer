@@ -211,11 +211,14 @@ appstoreconnect.apple.com → **My Apps** → + → **New App**:
 
 Then the metadata, which is `store/listings.md` translated into Apple's boxes:
 
-- **Screenshots.** Apple requires the 6.9" iPhone size (or 6.5"); because
-  `TARGETED_DEVICE_FAMILY = "1,2"` the app claims iPad too, so a 13" iPad set is
-  required as well. To ship iPhone-only instead, set that to `"1"` in
-  `ios/Runner.xcodeproj/project.pbxproj` and drop the iPad screenshots - a decision
-  worth making before the first build rather than after.
+- **Screenshots.** App Store Connect wants pixels, not device names, and the
+  iPhone size it accepts moves with each generation: 1206x2622 (6.3-inch Pro) and
+  1179x2556 (6.1-inch) today - the 6.9-inch Pro Max's 1320x2868 is refused.
+  Because `TARGETED_DEVICE_FAMILY = "1,2"` the app claims iPad too, so a 13" iPad
+  set (2064x2752) is required as well. `.github/workflows/ios-screenshots.yml`
+  shoots every one of them in the simulator and prints each file's size; to ship
+  iPhone-only instead, set that to `"1"` in
+  `ios/Runner.xcodeproj/project.pbxproj` and drop the iPad set.
 - **App Privacy.** *Diagnostics → Crash Data*, not linked to the user's identity,
   not used for tracking, and collection can be switched off in Settings - which is
   what `CrashReporter` does and what `docs/privacy` already says.
