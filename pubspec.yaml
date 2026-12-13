@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.9+9
+version: 1.0.11+11
 environment:
   sdk: ^3.13.7
 
@@ -34,7 +34,7 @@ dependencies:
   # the wording lives in lib/l10n/app_*.arb.
   flutter_localizations:
     sdk: flutter
-  intl: any
+  intl: ^0.20.3
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
@@ -52,8 +52,8 @@ dependencies:
   shared_preferences: ^2.5.6
 
   # Anonymous crash diagnostics. No accounts, no analytics, no tracking.
-  firebase_core: ^5.1.0
-  firebase_crashlytics: ^6.0.1
+  firebase_core: ^5.2.0
+  firebase_crashlytics: ^6.1.0
   app_links: ^7.2.2
   share_plus: ^13.3.1
 
@@ -71,11 +71,11 @@ dependencies:
 
   # Material widgets and their localisations. Flutter 3.47 moved them out of
   # the SDK: `package:flutter/material.dart` is deprecated in favour of this.
-  material_ui: ^1.11.0
+  material_ui: ^1.11.1
 
   # Only for GlobalCupertinoLocalizations, which MaterialApp still needs for its
   # iOS page transitions; material_ui depends on it, but the import is direct.
-  cupertino_ui: ^1.1.6
+  cupertino_ui: ^1.1.7
 
 dev_dependencies:
   flutter_test:
@@ -85,7 +85,7 @@ dev_dependencies:
   # (`flutter test tool/make_launcher_icons.dart`). Nothing at runtime draws
   # SVG any more - the first screen shows the finished app icon - so this is a
   # build-time dependency only.
-  flutter_svg: ^2.3.3
+  flutter_svg: ^2.5.0
 
   # The "flutter_lints" package below contains a set of recommended lints to
   # encourage good coding practices. The lint set provided by the package is
