@@ -187,11 +187,7 @@ void main() {
           isNot(contains('play.google.com')),
           reason: '$platform',
         );
-        expect(
-          message,
-          isNot(contains('apps.apple.com')),
-          reason: '$platform',
-        );
+        expect(message, isNot(contains('apps.apple.com')), reason: '$platform');
       }
     });
 
