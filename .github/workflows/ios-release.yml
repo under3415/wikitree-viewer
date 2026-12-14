@@ -39,9 +39,12 @@ env:
 jobs:
   ipa:
     name: Build the IPA
-    # Pin this to the image a release actually shipped from once there is one;
-    # GitHub retires image names, so the first runs follow whatever is current.
-    runs-on: macos-latest
+    # App Store Connect refuses a binary built with an older iOS SDK (ITMS-90725),
+    # and `macos-latest` (macos-26) stops at Xcode 26.6. GitHub publishes a runner
+    # image whose default is Xcode 27 - the label is `xcode-27` - which is this.
+    # When Apple asks for iOS 28, this moves to that image; the SDK check below
+    # fails loudly rather than letting an old SDK through.
+    runs-on: xcode-27
     timeout-minutes: 90
 
     steps:
@@ -59,6 +62,24 @@ jobs:
           pod --version
           xcodebuild -version
           xcrun altool --version
+
+      # The one thing an upload cannot fix afterwards: the SDK the binary was
+      # built against. Check it here, in a second, instead of after an upload.
+      - name: Check the iOS SDK is one App Store Connect accepts
+        run: |
+          set -euo pipefail
+          echo "Xcode: $(xcodebuild -version | sed -n '1s/^Xcode //p')"
+          xcodebuild -showsdks | grep -i iphoneos || true
+          sdk=$(xcodebuild -showsdks | grep -o 'iphoneos[0-9.]*' | sed 's/^iphoneos//' \
+            | sort -n -t. -k1,1 -k2,2 | tail -n1)
+          echo "iOS SDK: $sdk"
+          case "$sdk" in
+            27.*) ;;
+            *)
+              echo "::error::iOS SDK '$sdk' is not 27.x. App Store Connect rejects builds made with an older SDK (ITMS-90725); run this on an image that carries Xcode 27."
+              exit 1
+              ;;
+          esac
 
       # App Store Connect refuses a build number it has already seen, so the
       # default is the pubspec one plus one. Both are printed before the build so

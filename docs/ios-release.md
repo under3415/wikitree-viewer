@@ -21,8 +21,13 @@ which is why the missing Mac does not get in the way.
 
 ## What happens on a run
 
-1. macOS runner, Xcode and CocoaPods, and Flutter 3.50.0 - the version
-   `.github/workflows/ci.yml` pins, so a release is built by the SDK that gated it.
+1. The `xcode-27` runner image (GitHub's label, arm64) with its default Xcode 27,
+   CocoaPods, and Flutter 3.50.3 - the version `.github/workflows/ci.yml` pins, so
+   a release is built by the SDK that gated it. The image is pinned rather than
+   `macos-latest` because App Store Connect refuses a binary built with an older
+   iOS SDK: `macos-26` stops at Xcode 26.6. A step before the build prints the
+   Xcode and iOS SDK and fails if the SDK is not 27.x, so a wrong image costs
+   seconds instead of a rejected upload.
 2. The `.p12` and the `.mobileprovision` secrets are installed into a throwaway
    keychain and into both provisioning-profile directories.
 3. `ios/Flutter/Release.xcconfig` gets `DEVELOPMENT_TEAM`, `CODE_SIGN_STYLE=Manual`
@@ -278,7 +283,7 @@ Linux minutes does.
 | `security import`: *unable to decode* / *could not be found in the keychain* | the `.p12` came from OpenSSL 3; re-export it with `-legacy` and update the secret |
 | `altool`: `401` or *AUTHENTICATION_FAILED* | wrong Key ID / Issuer ID pair, or the `.p8` is not the key those ids belong to |
 | `ITMS-4238 Redundant Binary Upload` | that build number is already in App Store Connect; run again with a higher one |
-| `ITMS-90725 SDK Version Issue` | the runner's Xcode is older than Apple's current minimum; move to a newer `runs-on` image (for example `macos-26`) |
+| `ITMS-90725 SDK Version Issue` | the runner's Xcode was older than Apple's current minimum. The workflow runs on the `xcode-27` image and checks the iOS SDK before building; when Apple asks for iOS 28, move `runs-on` to the image carrying Xcode 28 and widen the check in *Check the iOS SDK is one App Store Connect accepts* |
 | `ITMS-91053 Missing API declaration` | a plugin calls a required-reason API without a privacy manifest; bump that plugin - the Flutter ones this app uses (`shared_preferences_foundation`, `url_launcher_ios`, `share_plus`, `app_links`) all ship one today |
 | `Invalid Signature` / `ITMS-90035` | the IPA was signed with the wrong identity, almost always the `iPhone Developer` line above |
 | `Provisioning profile ... doesn't include signing certificate` | the profile was created before the certificate, or with a different one; make a new profile |
